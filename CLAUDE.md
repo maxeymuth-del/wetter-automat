@@ -61,6 +61,7 @@ Web-App, die aus der Prognose von GeoSphere Austria automatisch eine Wettermeldu
 - Anzahlen von Landeshauptstädten („drei“, „neun“) gelten als abgeleitete Fakten und werden **immer als Wort** geschrieben („zwei Landeshauptstädte“, nie „2 Landeshauptstädte“).
 - Keine Nullwerte als Zahl („0 Sonnenstunden“, „0 mm“): in Worten („kaum Sonne“, „trocken“) oder weglassen.
 - Keine Bewertungen, die nicht aus den Zahlen folgen (Ergebnis des ersten echten Claude-Laufs am 11.12.2026: „bleibt mild“ bei 1 bis 7 Grad). Schwellen in `src/lib/weather/facts.ts`: „mild“ ab `MILD_MIN_C = 10` °C Höchstwert, „frühlingshaft“ ab `SPRING_MIN_C = 15` °C (ungerundet; im Bundesland-Absatz zählt die eigene Stadt). „Eisig“ und Ähnliches nur bei deutlichen Minusgraden. Der Wortregel-Check warnt bei „mild“/„frühlingshaft“ unter der Schwelle.
+- Nur schreiben, was passiert, nicht was ausbleibt („Kein Sturm in Sicht“ löst sonst den Wortregel-Check aus). Keine Tageszeiten zu Tiefst- und Höchstwerten, die Fakten enthalten keine Uhrzeit.
 - Hashtags im Social-Post sind vorerst erlaubt.
 - Ausgaben: Schlagzeile, Lead, ein Absatz pro Bundesland, Push-Nachricht (max. 110 Zeichen), Social-Post (max. 200 Zeichen).
 

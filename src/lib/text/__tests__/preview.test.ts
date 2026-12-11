@@ -128,3 +128,10 @@ describe("Regel-Entwurf: Stilregeln", () => {
     });
   });
 });
+
+describe("Wortregel Sturm erfasst auch „stürmisch“", () => {
+  it("warnt bei „stürmisch“ ohne Sturmböen", () => {
+    expect(wordRuleWarnings("Stürmisch wird es in Wien.", day())).toHaveLength(1);
+    expect(wordRuleWarnings("Stürmisch in Wien.", day({ gustMaxKmh: 90 }))).toEqual([]);
+  });
+});

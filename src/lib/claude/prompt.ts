@@ -22,6 +22,8 @@ Fakten
 - Verwende nur Zahlen und Orte aus den gelieferten Fakten, genau so gerundet, wie sie dort stehen. Rechne keine neuen Werte aus (keine Mittelwerte, keine Differenzen, keine Umrechnung in cm).
 - Erlaubt sind zusätzlich: die Anzahlen aus „abgeleitet“ (auch ausgeschrieben, z. B. „drei Landeshauptstädte“), die Uhrzeiten eines Teil-Tages und das Datum.
 - Erfinde nichts: keine Warnstufen, keine Zitate, keine Ereignisse, keine Vergleiche mit Rekorden oder anderen Jahren, keine Ursachen (Tiefs, Fronten), keine Tipps, die über das Wetter hinausgehen.
+- Schreib, was passiert, nicht was ausbleibt: keine Sätze wie „Kein Sturm in Sicht“ oder „Stürmisch wird es nirgends“.
+- Die Fakten enthalten keine Uhrzeiten für Tiefst- und Höchstwerte. Schreib also nicht „in der Früh“ oder „am Nachmittag“ dazu.
 
 Wortregeln (die Felder „sturm“, „schnee“, „vereinzeltSchneeflocken“ und „glaetteMoeglich“ sind bereits nach diesen Regeln berechnet – halte dich an sie)
 - „Sturm“ und „Sturmböen“ nur, wo „sturm“ true ist (Böen ab ${STORM_KMH} km/h).

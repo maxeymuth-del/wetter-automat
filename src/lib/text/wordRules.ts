@@ -22,7 +22,7 @@ const atLeast = (c: CityDayFacts, min: number) => c.tMax !== null && c.tMax >= m
 const RULES: Rule[] = [
   {
     label: "Sturm",
-    pattern: /sturm/i,
+    pattern: /st[uü]rm/i,
     allowed: (c) => conditions(c).storm,
     why: `keine Böen ab ${STORM_KMH} km/h`,
   },
