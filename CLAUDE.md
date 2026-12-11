@@ -1,0 +1,96 @@
+@AGENTS.md
+
+# Wetter-Automat – Projektregeln
+
+## Zweck
+
+Web-App, die aus der Prognose von GeoSphere Austria automatisch eine Wettermeldung für alle neun Bundesländer schreibt. Bewerbungsprojekt für die KI-Stelle bei einer österreichischen Gratis-Tageszeitung. Die App nimmt Routine ab, **der Mensch entscheidet**: Ein Redakteur prüft, bearbeitet und kopiert den Entwurf. Nichts wird automatisch veröffentlicht.
+
+## Datenquelle
+
+- Endpoint: `https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nwp-v2-1h-1km`
+- Metadaten: Endpoint + `/metadata` (enthält `last_forecast_reftime` und alle Parameter).
+- Kein API-Key. CORS offen (`access-control-allow-origin: *`).
+- Limits: 5 Anfragen/s, 240/h. **Alle neun Städte in EINER Anfrage** (mehrere `lat_lon`), Ergebnis 30 Minuten cachen.
+- `output_format=geojson`. Die Reihenfolge der `features` entspricht der Reihenfolge der `lat_lon`-Parameter.
+- Parameter (alle „der letzten Stunde“ gelten für die Stunde, die mit dem Zeitstempel **endet**):
+  - `2t` Temperatur in °C
+  - `tp` Niederschlag der letzten Stunde in mm (kg/m²) → Tagessumme
+  - `sf` Schneefall der letzten Stunde in mm Wasseräquivalent (kg/m²) → Tagessumme
+  - `tcc` Bewölkung in %
+  - `10fg` stärkste Böe der letzten Stunde in m/s → × 3,6 = km/h
+  - `sund` Sonnenscheindauer der letzten Stunde in s → Summe / 3600 = Stunden
+  - `snowlmt` Schneefallgrenze in m (laut Metadaten: „height above ground where falling snow melts“)
+- Zeitstempel sind UTC. Tage werden in **Europe/Vienna** gebildet (Sommer-/Winterzeit über `Intl`, nie feste Offsets). Ein Stundenwert mit Zeitstempel 00:00 lokal gehört zum Vortag.
+- Modelllauf alle 3 Stunden, Prognose bis +60 h ab Modelllauf; die API liefert ab der aktuellen Stunde, also rund 57 Stunden. Teil-Tage kennzeichnen („Werte ab 9 Uhr“, „Werte bis 16 Uhr“).
+- **Lizenz (geprüft am 11.12.2026 auf data.hub.geosphere.at):** Datensatz „Hochauflösendes Wettermodell für Österreich (C-LAEF AlpeAdria deterministisch)“, DOI https://doi.org/10.60669/rv80-9d61, Lizenz **Creative Commons Namensnennung 4.0 International (CC BY 4.0)**. Die Nutzungsbedingungen (https://data.hub.geosphere.at/legal) verlangen wörtlich die Nennung: **„Datenquelle: GeoSphere Austria - https://data.hub.geosphere.at“**. In der App immer sichtbar anzeigen, mit Link auf die Lizenz und dem Hinweis, dass die Werte aggregiert/verarbeitet wurden.
+
+## Städte (Reihenfolge = Reihenfolge der Anfrage)
+
+| Stadt | Bundesland | lat, lon |
+|---|---|---|
+| Wien | Wien | 48.2082, 16.3738 |
+| St. Pölten | Niederösterreich | 48.2047, 15.6256 |
+| Linz | Oberösterreich | 48.3069, 14.2858 |
+| Salzburg | Salzburg | 47.8095, 13.0550 |
+| Innsbruck | Tirol | 47.2692, 11.4041 |
+| Bregenz | Vorarlberg | 47.5031, 9.7471 |
+| Klagenfurt | Kärnten | 46.6365, 14.3122 |
+| Graz | Steiermark | 47.0707, 15.4395 |
+| Eisenstadt | Burgenland | 47.8456, 16.5233 |
+
+## Technik
+
+- Next.js (App Router, Version 16, Cache Components aktiv) mit TypeScript und Tailwind CSS. Deployment auf Vercel.
+- Vor Code-Änderungen an Next.js-APIs die Doku in `node_modules/next/dist/docs/` lesen (siehe AGENTS.md).
+- Cache des GeoSphere-Abrufs über `'use cache'` + `cacheLife` (revalidate 1800 s).
+- `ANTHROPIC_API_KEY` **nur serverseitig** in einer API-Route. Nie im Browser-Code, nie mit `NEXT_PUBLIC_`. `.env.local` ist in `.gitignore`, Vorlage ist `.env.example`.
+- Claude über `@anthropic-ai/sdk`. Modell aus `CLAUDE_MODEL`, Standard `claude-sonnet-5-5`.
+- Antwort als Tool Use / JSON anfordern und mit `zod` prüfen. Ungültig → 1 Retry, dann Regel-Entwurf mit sichtbarem Hinweis.
+- Rate-Limit der Claude-Route: 10 Anfragen pro IP und Stunde, im Speicher (Demo-Lösung, im README erwähnen).
+
+## Textregeln (gehen in den System-Prompt)
+
+- Kurze Sätze. Schlagzeile mit Zahl. Österreichisches Deutsch (Jänner, heuer). Leser per du. Dezimalkomma.
+- Nur Zahlen und Orte aus den gelieferten Fakten. Nichts erfinden: keine Warnstufen, keine Zitate, keine Ereignisse, keine Rekordvergleiche.
+- „Sturm“ erst ab Böen von 75 km/h. „Schnee“ nur bei Schneefall in den Daten. „Glätte“ nur, wenn der Tiefstwert unter 0 °C liegt und Niederschlag gemeldet ist.
+- Ausgaben: Schlagzeile, Lead, ein Absatz pro Bundesland, Push-Nachricht (max. 110 Zeichen), Social-Post (max. 200 Zeichen).
+
+## Zahlen-Check
+
+Jede Zahl im Text muss (gerundet) in der Faktentabelle vorkommen, sonst wird sie im Entwurf rot markiert.
+
+Rundungsregeln (`src/lib/weather/rounding.ts`):
+- Temperatur: ganze Grad
+- Niederschlag und Schnee: auf 1 mm; unter 1 mm mit einer Kommastelle
+- Sonne: ganze Stunden
+- Böen: auf 5 km/h
+- Schneefallgrenze: auf 100 m
+- Formatierung de-AT mit Dezimalkomma
+
+## Oberfläche
+
+- Eine Seite im Stil eines Wetter-Desks: Österreich-Karte (SVG, Bundesländergrenzen aus frei lizenzierter Quelle, Quelle angeben) mit Temperatur je Landeshauptstadt, daneben der Entwurf, darunter die Faktentabelle.
+- Tagesauswahl heute / morgen / übermorgen. Formatauswahl Online-Artikel / Push / Social.
+- Knöpfe „Mit Claude schreiben“, „Regel-Entwurf“, „Kopieren“. Ladezustand mit gestreamtem Text. Verständliche Fehler (API nicht erreichbar, Limit erreicht).
+- Immer sichtbar: „Entwurf – vor Veröffentlichung prüfen“, Datenstand (Modelllauf in Wiener Zeit), Quelle.
+- **Kein** Logo, keine Schrift, keine Farben der Zeitung nachbauen. Eigenes, neutrales Design.
+- Mobil gut, barrierefrei (Kontrast, Tastatur, Alt-Texte), Hell- und Dunkelmodus.
+
+## Qualität
+
+- Vitest (`npm test`): Tagesaggregation (inkl. Zeitumstellung und Teil-Tage), Umrechnungen, Regel-Generator, Zahlen-Abgleich. Echte API-Antwort liegt als Fixture in `src/lib/weather/__fixtures__/` – Tests laufen offline.
+- `npm run lint`, `npx tsc --noEmit` und `npm run build` ohne Fehler.
+- GeoSphere nicht erreichbar → letzte gespeicherte Daten mit deutlichem Hinweis, sonst klare Fehlermeldung.
+- README auf Deutsch: Zweck, Screenshot, Live-Link, Installation, Umgebungsvariablen, Datenquelle/Lizenz, Ausbauideen (Bezirke, automatischer Morgenlauf, Unwetter-Trigger, Social-Grafik).
+
+## Arbeitsweise
+
+Fünf Phasen:
+1. Gerüst, CLAUDE.md, Datenabruf und Aggregation mit Tests
+2. Regel-Generator, Faktentabelle, erste Oberfläche
+3. Claude-Route mit Prompt, Schema, Zahlen-Abgleich und Fallback
+4. Design, Karte, Mobil, Hell/Dunkel
+5. README, Vercel-Anleitung, Endcheck
+
+Nach jeder Phase: Tests, Browser-Check, Git-Commit mit klarer Nachricht, kurzer Bericht an Max. **Vor Push oder Deployment Max fragen.** Bei Unklarheit fragen statt raten.
