@@ -49,3 +49,35 @@ describe("Wortregeln", () => {
     expect(wordRuleWarnings("Schneefall in Linz", d)[0]).toContain("vereinzelt Schneeflocken");
   });
 });
+
+describe("Wortregeln pro Bundesland", () => {
+  const d = day();
+  d.cities[4] = { ...d.cities[4], tMin: -2, precipMm: 2, snowMm: 1.5, gustMaxKmh: 80 }; // nur Innsbruck
+
+  it("prüft den Absatz eines Bundeslands gegen dessen Fakten", () => {
+    const text = "Schlagzeile mit 6 Grad\n\nLead: In Innsbruck Sturm, Schnee und Glätte.\n\nWien\nVorsicht, es wird glatt. Sturm!\n\nTirol\nSchnee, Sturm, Glätte möglich.";
+    const w = wordRuleWarnings(text, d);
+    expect(w).toEqual([
+      "Absatz Wien: „Sturm“ passt nicht zu den Fakten (keine Böen ab 75 km/h).",
+      "Absatz Wien: „Glätte“ passt nicht zu den Fakten (keine Minusgrade mit Niederschlag).",
+    ]);
+  });
+  it("Schlagzeile/Lead/Push: eine passende Stadt genügt", () => {
+    expect(wordRuleWarnings("Sturm und Schnee in Tirol", d)).toEqual([]);
+  });
+});
+
+describe("Regel-Entwurf hält die Wortregeln ein", () => {
+  it("für alle Tage der echten GeoSphere-Antwort ohne Warnung", async () => {
+    const forecastJson = (await import("../../weather/__fixtures__/forecast.json")).default;
+    const { aggregateForecast } = await import("../../weather/aggregate");
+    const { parseForecast } = await import("../../weather/fetchForecast");
+    const { generateRuleDraft, draftToText, dayWords } = await import("../ruleDraft");
+    aggregateForecast(parseForecast(forecastJson)).days.forEach((dd, i) => {
+      const draft = generateRuleDraft(dd, dayWords(dd.date, i));
+      for (const f of ["article", "push", "social"] as const) {
+        expect(wordRuleWarnings(draftToText(draft, f), dd)).toEqual([]);
+      }
+    });
+  });
+});

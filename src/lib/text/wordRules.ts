@@ -1,23 +1,73 @@
-import type { DayFacts } from "../weather/aggregate";
-import { derivedCounts, SNOW_MIN_MM, STORM_KMH } from "../weather/facts";
+import type { CityDayFacts, DayFacts } from "../weather/aggregate";
+import { conditions, SNOW_MIN_MM, STORM_KMH, type Conditions } from "../weather/facts";
 
 /**
- * Prüft die Wortregeln für den ganzen Tag: Ein Wort, das laut Fakten in KEINER
- * Landeshauptstadt passt, wird gemeldet. (Feinere Prüfung pro Absatz macht der Mensch.)
+ * Wortregel-Check. Im Absatz eines Bundeslands gelten die Fakten DIESER
+ * Landeshauptstadt; in Schlagzeile, Lead, Push und Social genügt es, wenn mindestens
+ * eine Stadt das Wort hergibt.
+ *
+ * Absätze erkennt der Check am Artikel-Format: ein Block (durch Leerzeile getrennt),
+ * dessen erste Zeile genau ein Bundesland ist.
  */
+
+interface Rule {
+  label: string;
+  pattern: RegExp;
+  allowed: (k: Conditions) => boolean;
+  why: string;
+}
+
+const RULES: Rule[] = [
+  {
+    label: "Sturm",
+    pattern: /sturm/i,
+    allowed: (k) => k.storm,
+    why: `keine Böen ab ${STORM_KMH} km/h`,
+  },
+  {
+    label: "Glätte",
+    pattern: /glätte|glatt/i,
+    allowed: (k) => k.icy,
+    why: "keine Minusgrade mit Niederschlag",
+  },
+  {
+    label: "Schnee",
+    pattern: /schnee(?!flocke)/i,
+    allowed: (k) => k.snow,
+    why: `weniger als ${SNOW_MIN_MM} mm Schneefall – höchstens „vereinzelt Schneeflocken“`,
+  },
+  {
+    label: "Schneeflocken",
+    pattern: /schneeflocke/i,
+    allowed: (k) => k.snow || k.flurries,
+    why: "kein Schneefall in den Daten",
+  },
+];
+
+function check(text: string, ks: Conditions[], where: string): string[] {
+  const out: string[] = [];
+  for (const r of RULES) {
+    if (r.pattern.test(text) && !ks.some(r.allowed)) {
+      out.push(`${where}: „${r.label}“ passt nicht zu den Fakten (${r.why}).`);
+    }
+  }
+  return out;
+}
+
 export function wordRuleWarnings(text: string, day: DayFacts): string[] {
-  const n = derivedCounts(day);
+  const all = day.cities.map(conditions);
+  const byState = new Map<string, CityDayFacts>(day.cities.map((c) => [c.city.state, c]));
+  const general: string[] = [];
   const warnings: string[] = [];
-  if (n.storm === 0 && /sturm/i.test(text)) {
-    warnings.push(`„Sturm“ steht im Text, aber nirgends gibt es Böen ab ${STORM_KMH} km/h.`);
+
+  for (const block of text.split(/\n\s*\n/)) {
+    const [first, ...rest] = block.split("\n");
+    const city = byState.get(first.trim());
+    if (city && rest.length) {
+      warnings.push(...check(rest.join("\n"), [conditions(city)], `Absatz ${city.city.state}`));
+    } else {
+      general.push(block);
+    }
   }
-  if (n.icy === 0 && /glätte|glatt/i.test(text)) {
-    warnings.push("„Glätte“ steht im Text, aber nirgends gibt es Minusgrade mit Niederschlag.");
-  }
-  if (n.anySnowfall === 0 && /schnee/i.test(text)) {
-    warnings.push("Schnee wird erwähnt, aber die Daten melden keinen Schneefall.");
-  } else if (n.snow === 0 && /schnee(?!flocke)/i.test(text)) {
-    warnings.push(`Schnee wird erwähnt, aber nirgends fällt mindestens ${SNOW_MIN_MM} mm – höchstens „vereinzelt Schneeflocken“.`);
-  }
-  return warnings;
+  return [...check(general.join("\n"), all, "Gesamttext"), ...warnings];
 }
