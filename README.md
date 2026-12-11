@@ -2,7 +2,7 @@
 
 Die App schreibt aus der offiziellen Prognose von GeoSphere Austria eine fertige Wettermeldung für alle neun Bundesländer. Sie liefert einen Online-Artikel, eine Push-Nachricht und einen Social-Post. Die Redaktion prüft den Entwurf, bearbeitet ihn und kopiert ihn ins eigene System.
 
-**Live:** folgt nach dem Deployment
+**Live:** <https://wetter-automat.vercel.app> – Zugang nur mit Code (siehe [Zugangsschutz](#zugangsschutz)).
 
 ![Wetter-Automat am Desktop, heller Modus](docs/desktop-hell.png)
 

@@ -1,0 +1,6 @@
+# Nie hochladen: lokale Umgebungsdateien (Keys), Build-Ausgaben
+.env*
+!.env.example
+.next
+node_modules
+.vercel
