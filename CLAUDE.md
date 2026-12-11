@@ -85,6 +85,7 @@ Rundungsregeln (`src/lib/weather/rounding.ts`):
 - Immer sichtbar: „Entwurf – vor Veröffentlichung prüfen“, Datenstand (Modelllauf in Wiener Zeit), Quelle.
 - **Kein** Logo, keine Schrift, keine Farben der Zeitung nachbauen. Eigenes, neutrales Design.
 - Mobil gut, barrierefrei (Kontrast, Tastatur, Alt-Texte), Hell- und Dunkelmodus.
+- **Zugangscode (Wunsch Max, 11.12.2026):** Live-Demo nur mit Code. `ACCESS_CODE` (Env), `src/proxy.ts` schützt alle Seiten und APIs außer `/zugang` und `/api/zugang`. Cookie `wa_zugang` = HMAC-SHA256 (Web Crypto) aus dem Code, httpOnly, Secure, SameSite=Lax, 30 Tage. Zeitkonstanter Vergleich, 10 Versuche pro IP und 15 Min. Ohne Code: Entwicklung offen, Produktion gesperrt (503, fail closed). Repo bleibt öffentlich, App ist geschützt.
 - **Umsetzung (Phase 4):**
   - Farben nur über CSS-Variablen in `src/app/globals.css` (Papierton, Petrol-Akzent `#0f5c73`, kein Rot als Markenfarbe; Rot nur für Fehler). Tailwind-Klassen wie `bg-surface`, `text-muted`, `border-line`. Alle Text-Paare ≥ 4,5:1 (geprüft).
   - Theme als `data-theme` auf `<html>`, gesetzt vom Inline-Skript `THEME_SCRIPT` (`src/lib/ui/theme.ts`) vor dem ersten Paint; Wahl in `localStorage` (`wetter-automat-theme`), sonst Systemeinstellung. Umschalter: `src/components/ThemeToggle.tsx`.

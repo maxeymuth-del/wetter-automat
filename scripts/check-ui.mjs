@@ -6,6 +6,7 @@
 //
 // Nutzt das installierte Google Chrome (playwright-core lädt keinen eigenen Browser).
 // Andere Adresse/Browser: BASE_URL=… CHROME_PATH=… node scripts/check-ui.mjs
+// Mit Zugangsschutz: ACCESS_CODE=… wie beim Server setzen.
 import { chromium } from "playwright-core";
 import { AxeBuilder } from "@axe-core/playwright";
 
@@ -34,6 +35,24 @@ for (const view of VIEWS) {
       locale: "de-AT",
       timezoneId: "Europe/Vienna",
     });
+    // Code-Seite (ohne Anmeldung) prüfen
+    {
+      const p = await ctx.newPage();
+      await p.goto(`${BASE}/zugang`, { waitUntil: "networkidle" });
+      const r = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+      console.log(`\n${view.name} / ${theme} / zugang: ${r.violations.length} Befund(e)`);
+      for (const v of r.violations) {
+        violations++;
+        console.log(`  [${v.impact}] ${v.id}: ${v.help}`);
+      }
+      await p.close();
+    }
+
+    // Mit Zugangsschutz: erst anmelden (Cookie landet im Kontext)
+    if (process.env.ACCESS_CODE) {
+      const login = await ctx.request.post(`${BASE}/api/zugang`, { data: { code: process.env.ACCESS_CODE } });
+      if (!login.ok()) throw new Error(`Anmeldung fehlgeschlagen: ${login.status()}`);
+    }
     const page = await ctx.newPage();
     await page.goto(BASE, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Regel-Entwurf" }).click();

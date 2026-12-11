@@ -70,11 +70,12 @@ Vorlage: `.env.example`. Für die lokale Entwicklung als `.env.local` kopieren. 
 | `ANTHROPIC_API_KEY` | nein | Key für „Mit Claude schreiben“. Wird nur auf dem Server verwendet und nie an den Browser geschickt. Ohne Key: Regel-Entwurf. |
 | `CLAUDE_MODEL` | nein | Claude-Modell, Standard `claude-sonnet-5-5`. |
 | `GEOSPHERE_ENDPOINT` | nein | Nur zum Testen eines Ausfalls: andere Adresse für die Prognose. Im Betrieb leer lassen. |
+| `ACCESS_CODE` | in Produktion ja | Zugangscode für die App. Wer ihn kennt, bekommt ein Cookie für 30 Tage. Lokal leer = offen; in Produktion ohne Code bleibt die App gesperrt („Zugangscode nicht konfiguriert“). |
 
 ## Tests und Prüfungen
 
 ```bash
-npm test              # 101 Unit-Tests (offline, mit echter GeoSphere-Antwort als Fixture)
+npm test              # 113 Unit-Tests (offline, mit echter GeoSphere-Antwort als Fixture)
 npm run lint          # ESLint
 npm run typecheck     # TypeScript
 npm run build         # Produktions-Build
@@ -83,9 +84,9 @@ npm run build         # Produktions-Build
 Barrierefreiheit (axe) und Screenshots gegen einen laufenden Server:
 
 ```bash
-npm run build && npm start          # Terminal 1
-npm run check:ui                    # Terminal 2: axe hell/dunkel, Desktop/Handy
-npm run check:ui -- --shots         # zusätzlich Screenshots nach docs/
+ACCESS_CODE=test1234 npm start       # Terminal 1 (nach npm run build; ohne Code ist die App in Produktion gesperrt)
+ACCESS_CODE=test1234 npm run check:ui   # Terminal 2: axe hell/dunkel, Desktop/Handy, auch die Code-Seite
+ACCESS_CODE=test1234 npm run check:ui -- --shots   # zusätzlich Screenshots nach docs/
 ```
 
 `check:ui` nutzt das installierte Google Chrome. Ein anderer Browser lässt sich mit `CHROME_PATH=…` angeben, eine andere Adresse mit `BASE_URL=…`.
@@ -103,6 +104,16 @@ Schritt-für-Schritt-Anleitung für Vercel: [docs/DEPLOYMENT.md](docs/DEPLOYMENT
 - **Karte:** Made with [Natural Earth](https://www.naturalearthdata.com), Datensatz „Admin 1 – States, Provinces“ (1:10 Mio.), Public Domain.
   - Für die App vereinfacht und projiziert mit `scripts/build-map.mjs`.
 - **Design:** eigenes, neutrales Design mit Systemschriften. Keine Logos, Schriften oder Farben einer Zeitung.
+
+## Zugangsschutz
+
+Die Live-Demo ist nur mit Zugangscode nutzbar, alle Seiten und API-Routen inklusive „Mit Claude schreiben“. So kann niemand Fremder auf deine Kosten Entwürfe erzeugen.
+
+- **Ablauf:** Wer die Seite ohne Zugang öffnet, landet auf `/zugang` und gibt den Code ein. Bei richtigem Code setzt die App ein httpOnly-Cookie für 30 Tage. Das Cookie enthält einen HMAC-Token, nicht den Code selbst.
+- **Schutz gegen Durchprobieren:** höchstens 10 Versuche pro IP in 15 Minuten.
+- **Code ändern:** In Vercel `ACCESS_CODE` neu setzen und neu deployen. Danach müssen alle den neuen Code eingeben.
+- **Technik:** `src/proxy.ts` (Next.js Proxy) und `src/lib/server/access.ts`. Abmelden geht mit `DELETE /api/zugang`.
+- Der Code schützt die **App**. Der Quellcode auf GitHub bleibt öffentlich, solange das Repository öffentlich ist.
 
 ## Bekannte Grenzen
 

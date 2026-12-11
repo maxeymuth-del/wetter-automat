@@ -55,6 +55,7 @@ Bei der ersten Anmeldung fragt GitHub nach Benutzername und Passwort. Statt des 
    | Key | Value |
    |---|---|
    | `ANTHROPIC_API_KEY` | dein Key (beginnt mit „sk-ant“) |
+   | `ACCESS_CODE` | ein Zugangscode deiner Wahl, z. B. drei Wörter mit Bindestrich |
    | `CLAUDE_MODEL` | `claude-sonnet-5-5` (optional) |
 
 6. **Deploy** klicken. Nach etwa einer Minute ist die App unter einer Adresse wie `wetter-automat-xyz.vercel.app` erreichbar.
@@ -83,13 +84,28 @@ Key hinterlegen (der Befehl fragt nach dem Wert, er landet nicht im Code):
 npx vercel env add ANTHROPIC_API_KEY production
 ```
 
+Zugangscode hinterlegen (ohne ihn bleibt die App gesperrt):
+
+```bash
+npx vercel env add ACCESS_CODE production
+```
+
 Dann veröffentlichen:
 
 ```bash
 npx vercel --prod
 ```
 
-## Key später ändern
+## Zugangscode
+
+Die App ist nur mit Zugangscode nutzbar. **Ohne `ACCESS_CODE` zeigt die Live-Seite „Zugangscode nicht konfiguriert“** und bleibt gesperrt, damit niemand aus Versehen eine offene Demo mit deinem Anthropic-Key betreibt.
+
+- **Code wählen:** lang genug und nicht zu erraten, z. B. `regen-wien-laterne`. Er steht nur in Vercel, nicht im Code.
+- **Weitergeben:** Schick den Code nur an die Personen, die die Demo sehen sollen, z. B. die Redaktion oder die Bewerbungsleser. Sie geben ihn einmal ein und bleiben 30 Tage angemeldet.
+- **Ändern:** Vercel → Projekt → **Settings** → **Environment Variables** → `ACCESS_CODE` bearbeiten, dann **Redeploy**. Alle müssen danach den neuen Code eingeben.
+- **Quellcode verbergen (optional):** Der Code schützt nur die App. Das GitHub-Repository bleibt öffentlich lesbar. Wer auch den Quellcode verbergen will: GitHub → Repository → **Settings** → ganz unten **Danger Zone** → **Change repository visibility** → **Make private**. Das Deployment auf Vercel funktioniert trotzdem weiter.
+
+## Key oder Code später ändern
 
 Vercel → Projekt → **Settings** → **Environment Variables**. Nach einer Änderung unter **Deployments** beim letzten Deployment **⋯** → **Redeploy** wählen, erst dann gilt der neue Wert.
 
@@ -102,7 +118,8 @@ Vercel → Projekt → **Settings** → **Environment Variables**. Nach einer Ä
 
 ## Nach dem Deployment prüfen
 
-1. Die Adresse öffnen. Der gelbe Hinweis „Entwurf – vor Veröffentlichung prüfen“ und der Datenstand sind sichtbar.
-2. **Regel-Entwurf** klicken. Der Zahlen-Check meldet „Alle … Zahlen stehen in der Faktentabelle“.
-3. **Mit Claude schreiben** klicken. Der Text erscheint live, oben steht „Entwurf von Claude (claude-sonnet-5-5)“.
-4. Die Live-Adresse im README bei **Live:** eintragen.
+1. Die Adresse öffnen. Es erscheint die Seite „Zugangscode“. Einen falschen Code testen („Code stimmt nicht.“), dann den richtigen eingeben.
+2. Der gelbe Hinweis „Entwurf – vor Veröffentlichung prüfen“ und der Datenstand sind sichtbar.
+3. **Regel-Entwurf** klicken. Der Zahlen-Check meldet „Alle … Zahlen stehen in der Faktentabelle“.
+4. **Mit Claude schreiben** klicken. Der Text erscheint live, oben steht „Entwurf von Claude (claude-sonnet-5-5)“.
+5. Die Live-Adresse im README bei **Live:** eintragen.
