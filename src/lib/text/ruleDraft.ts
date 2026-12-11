@@ -1,4 +1,5 @@
 import type { CityDayFacts, DayFacts } from "../weather/aggregate";
+import { NUMBER_WORDS } from "./numberCheck";
 import { conditions, roundFacts, type RoundedFacts } from "../weather/facts";
 import { formatNumber, formatPrecip } from "../weather/rounding";
 
@@ -58,6 +59,12 @@ function kmh(v: number): string {
   return `${formatNumber(v)} km/h`;
 }
 
+const COUNT_WORDS = Object.fromEntries(Object.entries(NUMBER_WORDS).map(([w, n]) => [n, w]));
+/** „drei“ statt „3“ für Anzahlen bis zwölf. */
+function countWord(n: number): string {
+  return COUNT_WORDS[n] ?? formatNumber(n);
+}
+
 function listNames(names: string[]): string {
   if (names.length <= 1) return names.join("");
   return `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}`;
@@ -84,9 +91,18 @@ function headline(entries: Entry[], w: DayWords): string {
   const storm = best(entries.filter((e) => e.k.storm), (e) => e.f.gust, 1);
   if (storm) return `Sturmböen bis ${kmh(storm.f.gust!)} – so wird das Wetter ${w.inline}`;
 
-  const snow = best(entries.filter((e) => e.k.snow), (e) => e.f.snow, 1);
-  if (snow && snow.f.tMax !== null) {
-    return `Schneefall in ${snow.c.city.name}: ${w.start} höchstens ${deg(snow.f.tMax)} Grad`;
+  const highs = entries.map((e) => e.f.tMax).filter((v): v is number => v !== null);
+  const range = highs.length
+    ? Math.min(...highs) === Math.max(...highs)
+      ? `Höchstwerte um ${deg(Math.max(...highs))} Grad`
+      : `Höchstwerte ${deg(Math.min(...highs))} bis ${deg(Math.max(...highs))} Grad`
+    : "";
+
+  const snow = entries.filter((e) => e.k.snow);
+  if (snow.length && range) {
+    const where =
+      snow.length === 1 ? snow[0].c.city.name : `${countWord(snow.length)} Landeshauptstädten`;
+    return `${w.start} Schnee in ${where} – ${range}`;
   }
 
   const wet = best(entries.filter((e) => e.k.wet), (e) => e.f.precip, 1);
@@ -97,9 +113,9 @@ function headline(entries: Entry[], w: DayWords): string {
   const cold = best(entries, (e) => e.f.tMin, -1);
   const warm = best(entries, (e) => e.f.tMax, 1);
   if (cold && cold.f.tMin! < 0 && warm) {
-    return `${w.start} Frost bis ${deg(cold.f.tMin!)} Grad, in ${warm.c.city.name} bis ${deg(warm.f.tMax!)} Grad`;
+    return `${w.start} Frost bis ${deg(cold.f.tMin!)} Grad, Höchstwerte bis ${deg(warm.f.tMax!)} Grad`;
   }
-  if (warm) return `${w.start} bis zu ${deg(warm.f.tMax!)} Grad in ${warm.c.city.name}`;
+  if (warm) return `Bis zu ${deg(warm.f.tMax!)} Grad: So wird das Wetter ${w.inline}`;
   return `Das Wetter ${w.inline} in den Bundesländern`;
 }
 
@@ -132,6 +148,7 @@ function lead(entries: Entry[], day: DayFacts, w: DayWords): string {
   }
   const snow = entries.filter((e) => e.k.snow);
   const wet = entries.filter((e) => e.k.wet);
+  const flurries = entries.filter((e) => e.k.flurries);
   if (snow.length) {
     parts.push(`Schnee fällt in ${listNames(snow.map((e) => e.c.city.name))}.`);
   } else if (wet.length) {
@@ -139,6 +156,9 @@ function lead(entries: Entry[], day: DayFacts, w: DayWords): string {
     parts.push(`Am meisten Niederschlag gibt es in ${top.c.city.name} mit ${mm(top.f.precip!)}.`);
   } else {
     parts.push("Es bleibt überall trocken.");
+  }
+  if (flurries.length) {
+    parts.push(`Vereinzelt Schneeflocken gibt es in ${listNames(flurries.map((e) => e.c.city.name))}.`);
   }
   const sunny = best(entries, (e) => e.f.sun, 1);
   if (sunny && (sunny.f.sun ?? 0) >= 2) {
@@ -180,13 +200,15 @@ function precipSentence(e: Entry, variant: number): string {
     }
     return s;
   }
+  const flakes = e.k.flurries ? " Vereinzelt sind Schneeflocken dabei." : "";
   if (e.k.wet) {
     const what = (e.c.snowMm ?? 0) > 0 ? "Niederschlag" : "Regen";
-    if (precip! < 1) return `Nur ${mm(precip!)} ${what} sind zu erwarten.`;
+    if (precip! < 1) return `Nur ${mm(precip!)} ${what} sind zu erwarten.${flakes}`;
     return variant % 2 === 0
-      ? `Insgesamt ${precip === 1 ? "fällt" : "fallen"} ${mm(precip!)} ${what}.`
-      : `Mit ${mm(precip!)} ${what} solltest du einen Schirm einpacken.`;
+      ? `Insgesamt ${precip === 1 ? "fällt" : "fallen"} ${mm(precip!)} ${what}.${flakes}`
+      : `Mit ${mm(precip!)} ${what} solltest du einen Schirm einpacken.${flakes}`;
   }
+  if (e.k.flurries) return "Bis auf vereinzelte Schneeflocken bleibt es trocken.";
   return variant % 2 === 0 ? "Es bleibt trocken." : "Regen ist nicht in Sicht.";
 }
 
@@ -241,12 +263,13 @@ export function generateRuleDraft(day: DayFacts, w: DayWords): Draft {
     highs.length > 0
       ? `Höchstwerte ${deg(Math.min(...highs))} bis ${deg(Math.max(...highs))} Grad.`
       : "";
-  const push = fit([`${head}. ${range}`, `${head}.`, head], PUSH_MAX);
+  const extra = head.includes("Höchstwerte") ? "" : range;
+  const push = fit([`${head}. ${extra}`.trim(), `${head}.`, head], PUSH_MAX);
   // Social: Schlagzeile, Spannweite, dann so viele weitere Lead-Sätze wie Platz ist.
   const rest = leadText.split(/(?<=\.)\s/).slice(1);
   const socialCandidates: string[] = [];
   for (let k = rest.length; k >= 0; k--) {
-    socialCandidates.push([`${head}.`, range, ...rest.slice(0, k), "#Wetter #Österreich"].filter(Boolean).join(" "));
+    socialCandidates.push([`${head}.`, extra, ...rest.slice(0, k), "#Wetter #Österreich"].filter(Boolean).join(" "));
   }
   socialCandidates.push(`${head}.`);
   const social = fit(socialCandidates, SOCIAL_MAX);

@@ -20,6 +20,11 @@ describe("extractNumbers", () => {
   it("liest Uhrzeiten und Datum", () => {
     expect(values("Werte bis 16 Uhr, Samstag, 12. Dezember")).toEqual([16, 12]);
   });
+  it("liest ausgeschriebene Anzahlen als ganze Wörter", () => {
+    expect(values("Schnee in drei Landeshauptstädten, Sonne in Neun")).toEqual([3, 9]);
+    expect(values("Achtung, Elfen und Dreiecke")).toEqual([]);
+    expect(values("In zwei Städten 5 mm")).toEqual([2, 5]);
+  });
   it("ignoriert Ziffern in Wörtern", () => {
     expect(values("B17 und A1")).toEqual([]);
   });

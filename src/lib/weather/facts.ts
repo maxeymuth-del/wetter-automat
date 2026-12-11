@@ -30,8 +30,13 @@ export function roundFacts(c: CityDayFacts): RoundedFacts {
   };
 }
 
-/** Schwellen aus den Textregeln. */
+/** Schwellen aus den Textregeln (gelten auch für den Claude-Prompt). */
 export const STORM_KMH = 75;
+/**
+ * Ab dieser Tagessumme Schneefall (mm Wasserwert) heißt es „Schnee“ und darf in die
+ * Schlagzeile. Darunter, aber > 0: nur „vereinzelt Schneeflocken“, ohne Menge.
+ */
+export const SNOW_MIN_MM = 1;
 
 /**
  * Was der Text über eine Stadt sagen darf. Die Regeln aus CLAUDE.md sind Mindest-
@@ -41,8 +46,10 @@ export const STORM_KMH = 75;
 export interface Conditions {
   /** Böe ≥ 75 km/h – ungerundet geprüft */
   storm: boolean;
-  /** Schneefall in den Daten, gerundet > 0 mm */
+  /** Schneefall ≥ SNOW_MIN_MM (ungerundet): „Schnee“, schlagzeilenfähig */
   snow: boolean;
+  /** Schneefall > 0, aber unter SNOW_MIN_MM: nur „vereinzelt Schneeflocken“ */
+  flurries: boolean;
   /** Niederschlag, gerundet > 0 mm */
   wet: boolean;
   /** Tiefstwert < 0 °C (ungerundet) und Niederschlag */
@@ -57,7 +64,8 @@ export function conditions(c: CityDayFacts): Conditions {
   const frost = c.tMin !== null && c.tMin < 0;
   return {
     storm: c.gustMaxKmh !== null && c.gustMaxKmh >= STORM_KMH,
-    snow: (c.snowMm ?? 0) > 0 && (f.snow ?? 0) > 0,
+    snow: (c.snowMm ?? 0) >= SNOW_MIN_MM,
+    flurries: (c.snowMm ?? 0) > 0 && (c.snowMm ?? 0) < SNOW_MIN_MM,
     wet,
     icy: frost && wet,
     frost,
@@ -80,5 +88,25 @@ export function allowedNumbers(day: DayFacts): number[] {
   const [y, , d] = day.date.split("-").map(Number);
   set.add(d);
   set.add(y);
+  for (const n of Object.values(derivedCounts(day))) set.add(n);
   return [...set].sort((a, b) => a - b);
+}
+
+/**
+ * Abgeleitete Fakten: In wie vielen Landeshauptstädten gilt eine Bedingung?
+ * Damit darf ein Text z. B. „Schnee in drei Landeshauptstädten“ schreiben.
+ */
+export function derivedCounts(day: DayFacts) {
+  const ks = day.cities.map(conditions);
+  const count = (pred: (k: Conditions) => boolean) => ks.filter(pred).length;
+  return {
+    total: day.cities.length,
+    storm: count((k) => k.storm),
+    snow: count((k) => k.snow),
+    anySnowfall: count((k) => k.snow || k.flurries),
+    wet: count((k) => k.wet),
+    dry: count((k) => !k.wet),
+    frost: count((k) => k.frost),
+    icy: count((k) => k.icy),
+  };
 }

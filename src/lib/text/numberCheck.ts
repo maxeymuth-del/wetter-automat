@@ -26,8 +26,19 @@ export interface NumberCheckResult {
 const NUMBER_RE =
   /(?<![\p{L}\d,.])(?:(minus\s+)|([-−])(?=\d))?(\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,(\d+))?/giu;
 
+/** Ausgeschriebene Zahlen, die als Anzahl vorkommen („drei Landeshauptstädte“). */
+export const NUMBER_WORDS: Record<string, number> = {
+  zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9,
+  zehn: 10, elf: 11, zwölf: 12,
+};
+const WORD_RE = new RegExp(`(?<!\\p{L})(${Object.keys(NUMBER_WORDS).join("|")})(?!\\p{L})`, "giu");
+
 export function extractNumbers(text: string): NumberToken[] {
   const out: NumberToken[] = [];
+  for (const m of text.matchAll(WORD_RE)) {
+    const start = m.index ?? 0;
+    out.push({ start, end: start + m[0].length, raw: m[0], value: NUMBER_WORDS[m[0].toLowerCase()] });
+  }
   for (const m of text.matchAll(NUMBER_RE)) {
     const [raw, minusWord, minusSign, intPart, frac] = m;
     const start = m.index ?? 0;
@@ -37,7 +48,7 @@ export function extractNumbers(text: string): NumberToken[] {
     const abs = Number(intPart.replace(/\./g, "") + (frac ? `.${frac}` : ""));
     out.push({ start, end: start + raw.length, raw, value: negative && abs !== 0 ? -abs : abs });
   }
-  return out;
+  return out.sort((a, b) => a.start - b.start);
 }
 
 export function checkNumbers(text: string, allowed: readonly number[]): NumberCheckResult {

@@ -54,12 +54,15 @@ Web-App, die aus der Prognose von GeoSphere Austria automatisch eine Wettermeldu
 
 - Kurze Sätze. Schlagzeile mit Zahl. Österreichisches Deutsch (Jänner, heuer). Leser per du. Dezimalkomma.
 - Nur Zahlen und Orte aus den gelieferten Fakten. Nichts erfinden: keine Warnstufen, keine Zitate, keine Ereignisse, keine Rekordvergleiche.
-- „Sturm“ erst ab Böen von 75 km/h. „Schnee“ nur bei Schneefall in den Daten. „Glätte“ nur, wenn der Tiefstwert unter 0 °C liegt und Niederschlag gemeldet ist.
+- „Sturm“ erst ab Böen von 75 km/h (ungerundeter Wert). „Glätte“ nur, wenn der Tiefstwert unter 0 °C liegt und Niederschlag gemeldet ist.
+- **Schnee-Schwelle** (`SNOW_MIN_MM = 1` in `src/lib/weather/facts.ts`): Ab 1 mm Schneefall (Wasserwert, Tagessumme) heißt es „Schnee“, das darf auch in Schlagzeile und Push. Darunter, aber > 0: nur „vereinzelt Schneeflocken“, ohne Mengenangabe, nie in Schlagzeile oder Push. Ohne Schneefall in den Daten kein Schnee-Wort. Schneemengen sind Wasserwert, keine Schneehöhe.
+- Schlagzeile immer mit Zahl, aber ohne schiefe Kombinationen (nicht „Schnee in Innsbruck: höchstens 6 Grad“). Gut: „Morgen Schnee in drei Landeshauptstädten – Höchstwerte 3 bis 7 Grad“.
+- Anzahlen von Landeshauptstädten („drei“, „neun“) gelten als abgeleitete Fakten und dürfen ausgeschrieben werden.
 - Ausgaben: Schlagzeile, Lead, ein Absatz pro Bundesland, Push-Nachricht (max. 110 Zeichen), Social-Post (max. 200 Zeichen).
 
 ## Zahlen-Check
 
-Jede Zahl im Text muss (gerundet) in der Faktentabelle vorkommen, sonst wird sie im Entwurf rot markiert.
+Jede Zahl im Text muss (gerundet) in der Faktentabelle vorkommen, sonst wird sie im Entwurf rot markiert. Erlaubt sind außerdem: Stunden eines Teil-Tages, Tag und Jahr des Datums und abgeleitete Anzahlen (in wie vielen Landeshauptstädten Schnee, Regen, Sturm, Frost, Glätte …), auch als Zahlwort (zwei bis zwölf).
 
 Rundungsregeln (`src/lib/weather/rounding.ts`):
 - Temperatur: ganze Grad

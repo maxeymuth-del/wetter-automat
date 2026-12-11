@@ -1,5 +1,5 @@
 import { formatDayLong, partialLabel, type DayFacts } from "@/lib/weather/aggregate";
-import { roundFacts } from "@/lib/weather/facts";
+import { derivedCounts, roundFacts, SNOW_MIN_MM } from "@/lib/weather/facts";
 import { formatNumber, formatPrecip } from "@/lib/weather/rounding";
 
 const DASH = "–";
@@ -11,6 +11,7 @@ function cell(v: number | null, render: (n: number) => string) {
 /** Faktentabelle eines Tages – mit genau den gerundeten Werten, die im Text stehen dürfen. */
 export function FactsTable({ day }: { day: DayFacts }) {
   const partial = partialLabel(day);
+  const n = derivedCounts(day);
   return (
     <div className="overflow-x-auto rounded-lg border border-zinc-300 dark:border-zinc-700">
       <table className="w-full min-w-[720px] border-collapse text-sm">
@@ -55,7 +56,12 @@ export function FactsTable({ day }: { day: DayFacts }) {
         Werte je Landeshauptstadt, gerundet: Temperatur auf ganze Grad, Niederschlag auf 1 mm (darunter
         0,1 mm), Sonne auf ganze Stunden, Böen auf 5 km/h, Schneefallgrenze auf 100 m. ¹ Höhe über
         Grund, nur aus Stunden mit Niederschlag; „–“ = kein Niederschlag. ² Schneefall als
-        Wasserwert (mm), nicht Schneehöhe.
+        Wasserwert (mm), nicht Schneehöhe; „Schnee“ im Text ab {SNOW_MIN_MM} mm.
+      </p>
+      <p className="border-t border-zinc-300 px-4 py-2 text-xs text-zinc-700 dark:border-zinc-700 dark:text-zinc-300">
+        <span className="font-semibold">Abgeleitet (Anzahl Landeshauptstädte):</span> Niederschlag {n.wet} ·
+        trocken {n.dry} · Schnee ab {SNOW_MIN_MM} mm {n.snow} · Schneefall überhaupt {n.anySnowfall} ·
+        Sturm {n.storm} · Frost {n.frost} · Glättegefahr {n.icy}
       </p>
     </div>
   );

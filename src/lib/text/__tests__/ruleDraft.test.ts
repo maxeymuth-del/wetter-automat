@@ -96,13 +96,33 @@ describe("Regel-Entwurf: Wortregeln", () => {
   it("„Schnee“ nur bei Schneefall in den Daten", () => {
     const none = allText(day(() => ({ precipMm: 4, snowMm: 0, snowLineMinM: 300 })));
     expect(none.text).not.toMatch(/schne/i);
-    const some = allText(day((i) => (i === 4 ? { precipMm: 4, snowMm: 2.4, snowLineMinM: 340, tMax: 1 } : {})));
-    expect(some.text).toMatch(/Schnee/);
-    expect(some.draft.headline).toBe("Schneefall in Innsbruck: Morgen höchstens 1 Grad");
-    expect(some.draft.paragraphs[4].text).toContain("rund 300 m über Grund");
-    // Spuren unter 0,05 mm würden als „0 mm“ in der Tabelle stehen → kein Schnee-Wort
-    const trace = allText(day(() => ({ precipMm: 0.3, snowMm: 0.01 })));
-    expect(trace.text).not.toMatch(/schnee/i);
+    const one = allText(day((i) => (i === 4 ? { precipMm: 4, snowMm: 2.4, snowLineMinM: 340, tMax: 1 } : {})));
+    expect(one.draft.headline).toBe("Morgen Schnee in Innsbruck – Höchstwerte 1 bis 6 Grad");
+    expect(one.draft.paragraphs[4].text).toContain("rund 300 m über Grund");
+    expect(one.draft.push).toBe("Morgen Schnee in Innsbruck – Höchstwerte 1 bis 6 Grad.");
+  });
+
+  it("Schnee-Schwelle 1 mm: darunter nur „vereinzelt Schneeflocken“, nie in Schlagzeile oder Push", () => {
+    const below = allText(day((i) => (i === 2 ? { precipMm: 2, snowMm: 0.99, snowLineMinM: 200 } : {})));
+    expect(below.draft.headline).not.toMatch(/schnee/i);
+    expect(below.draft.push).not.toMatch(/schnee/i);
+    expect(below.draft.paragraphs[2].text).toContain("Vereinzelt sind Schneeflocken dabei.");
+    expect(below.draft.paragraphs[2].text).not.toMatch(/Schneefallgrenze|Schneemenge/);
+    expect(below.draft.lead).toContain("Vereinzelt Schneeflocken gibt es in Linz.");
+    const at = allText(day((i) => (i === 2 ? { precipMm: 2, snowMm: 1, snowLineMinM: 200 } : {})));
+    expect(at.draft.headline).toMatch(/Schnee in Linz/);
+    // Spur ohne nennenswerten Niederschlag
+    const trace = allText(day(() => ({ precipMm: 0.02, snowMm: 0.01 })));
+    expect(trace.draft.paragraphs[0].text).toContain("Bis auf vereinzelte Schneeflocken bleibt es trocken.");
+  });
+
+  it("schreibt die Anzahl der Landeshauptstädte aus und besteht den Zahlen-Abgleich", () => {
+    const d = day((i) => (i < 3 ? { precipMm: 5, snowMm: 1.5 } : {}));
+    const { draft, text } = allText(d);
+    expect(draft.headline).toBe("Morgen Schnee in drei Landeshauptstädten – Höchstwerte um 6 Grad");
+    expect(checkNumbers(text, allowedNumbers(d)).ok).toBe(true);
+    // falsche Anzahl wird erkannt
+    expect(checkNumbers("Schnee in vier Landeshauptstädten", allowedNumbers(d)).ok).toBe(false);
   });
 
   it("„Glätte“ nur bei Tiefstwert unter 0 °C und Niederschlag", () => {
