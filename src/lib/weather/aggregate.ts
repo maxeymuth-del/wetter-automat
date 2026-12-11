@@ -16,6 +16,10 @@ export interface CityDayFacts {
   snowMm: number | null;
   sunHours: number | null;
   gustMaxKmh: number | null;
+  /**
+   * Niedrigste Schneefallgrenze in m über Grund – nur aus Stunden mit Niederschlag
+   * (tp > 0). Ohne Niederschlag am Tag: null.
+   */
   snowLineMinM: number | null;
   cloudMeanPct: number | null;
 }
@@ -146,7 +150,13 @@ export function aggregateForecast(data: ForecastData): AggregatedForecast {
           snowMm: snow,
           sunHours: sun === null ? null : secondsToHours(sun),
           gustMaxKmh: gust === null ? null : msToKmh(gust),
-          snowLineMinM: min(pick(series, "snowlmt", idx)),
+          snowLineMinM: min(
+            pick(
+              series,
+              "snowlmt",
+              idx.filter((i) => (series.tp[i] ?? 0) > 0),
+            ),
+          ),
           cloudMeanPct: mean(pick(series, "tcc", idx)),
         };
       });

@@ -20,7 +20,8 @@ Web-App, die aus der Prognose von GeoSphere Austria automatisch eine Wettermeldu
   - `tcc` Bewölkung in %
   - `10fg` stärkste Böe der letzten Stunde in m/s → × 3,6 = km/h
   - `sund` Sonnenscheindauer der letzten Stunde in s → Summe / 3600 = Stunden
-  - `snowlmt` Schneefallgrenze in m (laut Metadaten: „height above ground where falling snow melts“)
+  - `snowlmt` Schneefallgrenze in m **über Grund** (laut Metadaten: „height above ground where falling snow melts“)
+- **Schneefallgrenze (Entscheidung Max, 11.12.2026):** Nur Stunden mit Niederschlag (`tp` > 0) werten. Ohne Niederschlag am Tag gibt es keine Schneefallgrenze (Tabelle zeigt „–“). In der Tabelle als Höhe über Grund kennzeichnen. Im Text nur nennen, wenn an dem Tag auch Schneefall gemeldet ist, und vorsichtig formulieren („zeitweise“, „rund“).
 - Zeitstempel sind UTC. Tage werden in **Europe/Vienna** gebildet (Sommer-/Winterzeit über `Intl`, nie feste Offsets). Ein Stundenwert mit Zeitstempel 00:00 lokal gehört zum Vortag.
 - Modelllauf alle 3 Stunden, Prognose bis +60 h ab Modelllauf; die API liefert ab der aktuellen Stunde, also rund 57 Stunden. Teil-Tage kennzeichnen („Werte ab 9 Uhr“, „Werte bis 16 Uhr“).
 - **Lizenz (geprüft am 11.12.2026 auf data.hub.geosphere.at):** Datensatz „Hochauflösendes Wettermodell für Österreich (C-LAEF AlpeAdria deterministisch)“, DOI https://doi.org/10.60669/rv80-9d61, Lizenz **Creative Commons Namensnennung 4.0 International (CC BY 4.0)**. Die Nutzungsbedingungen (https://data.hub.geosphere.at/legal) verlangen wörtlich die Nennung: **„Datenquelle: GeoSphere Austria - https://data.hub.geosphere.at“**. In der App immer sichtbar anzeigen, mit Link auf die Lizenz und dem Hinweis, dass die Werte aggregiert/verarbeitet wurden.

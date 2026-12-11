@@ -123,6 +123,20 @@ describe("aggregateForecast – Teil-Tage", () => {
   });
 });
 
+describe("aggregateForecast – Schneefallgrenze", () => {
+  it("wertet nur Stunden mit Niederschlag", () => {
+    const data = synthetic("2026-12-12T00:00Z", 24, {
+      tp: (i) => (i === 10 || i === 11 ? 0.4 : 0),
+      snowlmt: (i) => (i === 10 ? 900 : i === 11 ? 700 : 100),
+    });
+    expect(aggregateForecast(data).days[0].cities[0].snowLineMinM).toBe(700);
+  });
+  it("liefert null, wenn es am Tag keinen Niederschlag gibt", () => {
+    const data = synthetic("2026-12-12T00:00Z", 24, { tp: () => 0, snowlmt: () => 300 });
+    expect(aggregateForecast(data).days[0].cities[0].snowLineMinM).toBeNull();
+  });
+});
+
 describe("aggregateForecast – echte GeoSphere-Antwort (Fixture)", () => {
   const data = parseForecast(forecastJson);
   const agg = aggregateForecast(data);
@@ -161,7 +175,9 @@ describe("aggregateForecast – echte GeoSphere-Antwort (Fixture)", () => {
     expect(wien.snowMm).toBeCloseTo(vals("sf").reduce((a, b) => a + b, 0), 9);
     expect(wien.sunHours).toBeCloseTo(vals("sund").reduce((a, b) => a + b, 0) / 3600, 9);
     expect(wien.gustMaxKmh).toBeCloseTo(Math.max(...vals("10fg")) * 3.6, 9);
-    expect(wien.snowLineMinM).toBe(Math.min(...vals("snowlmt")));
+    const wetIdx = idx.filter((i) => (s.tp[i] as number) > 0);
+    expect(wetIdx.length).toBeGreaterThan(0);
+    expect(wien.snowLineMinM).toBe(Math.min(...wetIdx.map((i) => s.snowlmt[i] as number)));
   });
 });
 
