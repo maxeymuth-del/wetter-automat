@@ -98,7 +98,7 @@ Rundungsregeln (`src/lib/weather/rounding.ts`):
 
 - Vitest (`npm test`): Tagesaggregation (inkl. Zeitumstellung und Teil-Tage), Umrechnungen, Regel-Generator, Zahlen-Abgleich. Echte API-Antwort liegt als Fixture in `src/lib/weather/__fixtures__/` – Tests laufen offline.
 - `npm run lint`, `npx tsc --noEmit` und `npm run build` ohne Fehler.
-- GeoSphere nicht erreichbar → letzte gespeicherte Daten mit deutlichem Hinweis, sonst klare Fehlermeldung. Umsetzung: `loadForecast()` in `src/lib/weather/server.ts` (letzter erfolgreicher Abruf je Instanz, `stale: true`); Hinweis im gelben Balken, auch wenn der Modelllauf ≥ 6 h alt ist. Ausfall testen mit `GEOSPHERE_ENDPOINT=https://example.invalid/x`. Barrierefreiheit: `npm run check:ui` (axe über playwright-core mit installiertem Chrome).
+- GeoSphere nicht erreichbar → letzte gespeicherte Daten mit deutlichem Hinweis, sonst klare Fehlermeldung. Umsetzung: `loadForecast()` in `src/lib/weather/server.ts` (letzter erfolgreicher Abruf je Instanz, `stale: true`); Hinweis im gelben Balken, auch wenn der Modelllauf ≥ 6 h alt ist. Ausfall testen mit `GEOSPHERE_ENDPOINT=https://example.invalid/x`. Fehlerzustand nie statisch cachen: im Fehlerfall `await connection()` in `src/app/page.tsx`, sonst bleibt nach einem langsamen Build bis zu 30 Minuten „Keine Daten“ stehen (passiert am 11.12.2026). Link-Vorschau: `src/app/opengraph-image.tsx`, Icon `src/app/icon.svg`; beide sind im Proxy-Matcher ausgenommen. Barrierefreiheit: `npm run check:ui` (axe über playwright-core mit installiertem Chrome).
 - README auf Deutsch: Zweck, Screenshot, Live-Link, Installation, Umgebungsvariablen, Datenquelle/Lizenz, Ausbauideen (Bezirke, automatischer Morgenlauf, Unwetter-Trigger, Social-Grafik).
 
 ## Arbeitsweise
