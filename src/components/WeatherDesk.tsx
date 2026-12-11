@@ -2,6 +2,8 @@
 
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { checkNumbers, segmentText } from "@/lib/text/numberCheck";
+import { parsePartialDraft, previewText } from "@/lib/text/partialPreview";
+import { wordRuleWarnings } from "@/lib/text/wordRules";
 import {
   PUSH_MAX,
   SOCIAL_MAX,
@@ -9,6 +11,7 @@ import {
   draftToText,
   generateRuleDraft,
   weekdayOf,
+  type Draft,
   type DraftFormat,
 } from "@/lib/text/ruleDraft";
 import { partialLabel, viennaParts, type DayFacts } from "@/lib/weather/aggregate";
@@ -22,6 +25,20 @@ const FORMATS: { id: DraftFormat; label: string; max: number | null }[] = [
 ];
 
 const RELATIVE = ["Heute", "Morgen", "Übermorgen"];
+
+/** Woher der Entwurf eines Tages stammt – wird über dem Editor angezeigt. */
+interface Origin {
+  source: "claude" | "rule";
+  model?: string;
+  notice?: string;
+}
+
+/** Ereignisse der API-Route (NDJSON). */
+type DraftEvent =
+  | { type: "start"; model: string }
+  | { type: "delta"; text: string }
+  | { type: "retry"; reason: string }
+  | { type: "done"; source: "claude" | "rule"; draft: Draft; model?: string; notice?: string };
 
 // „Heute“ in Wien – erst im Browser bekannt (auf dem Server: null).
 const noopSubscribe = () => () => {};
@@ -104,6 +121,10 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
   const [format, setFormat] = useState<DraftFormat>("article");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [status, setStatus] = useState("");
+  const [origins, setOrigins] = useState<Record<string, Origin>>({});
+  const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState("");
+  const [error, setError] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const current = options.find((o) => o.day.date === selected) ?? options[0];
@@ -113,11 +134,87 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
   const max = FORMATS.find((f) => f.id === format)!.max;
   const allowed = useMemo(() => allowedNumbers(day), [day]);
   const check = useMemo(() => checkNumbers(text, allowed), [text, allowed]);
+  const warnings = useMemo(() => (text ? wordRuleWarnings(text, day) : []), [text, day]);
+  const origin = origins[day.date];
+
+  /** Legt einen Entwurf für alle drei Formate des Tages ab. */
+  function store(date: string, draft: Draft, o: Origin) {
+    setDrafts((d) => {
+      const next = { ...d };
+      for (const f of FORMATS) next[`${date}|${f.id}`] = draftToText(draft, f.id);
+      return next;
+    });
+    setOrigins((x) => ({ ...x, [date]: o }));
+  }
 
   function ruleDraft() {
     const draft = generateRuleDraft(day, dayWords(day.date, today ? current.offset : null));
-    setDrafts((d) => ({ ...d, [key]: draftToText(draft, format) }));
-    setStatus("Regel-Entwurf erstellt.");
+    store(day.date, draft, { source: "rule" });
+    setError("");
+    setStatus("Regel-Entwurf erstellt (Artikel, Push und Social).");
+  }
+
+  async function claudeDraft() {
+    const date = day.date;
+    setBusy(true);
+    setError("");
+    setLive("");
+    setStatus("Claude schreibt den Entwurf …");
+    let raw = "";
+    try {
+      const res = await fetch("/api/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date }),
+      });
+      if (!res.ok || !res.body) {
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
+        throw new Error(body?.message ?? `Der Server antwortet mit Fehler ${res.status}.`);
+      }
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      let done: Extract<DraftEvent, { type: "done" }> | null = null;
+      for (;;) {
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        buffer += value;
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const ev = JSON.parse(line) as DraftEvent;
+          if (ev.type === "delta") {
+            raw += ev.text;
+            setLive(previewText(parsePartialDraft(raw)));
+          } else if (ev.type === "retry") {
+            raw = "";
+            setLive("");
+            setStatus("Die erste Antwort war ungültig – Claude versucht es noch einmal …");
+          } else if (ev.type === "done") {
+            done = ev;
+          }
+        }
+      }
+      if (!done) throw new Error("Die Verbindung wurde unterbrochen, bevor der Entwurf fertig war.");
+      store(date, done.draft, { source: done.source, model: done.model, notice: done.notice });
+      setStatus(
+        done.source === "claude"
+          ? "Claude-Entwurf fertig (Artikel, Push und Social). Bitte prüfen."
+          : done.notice ?? "Regel-Entwurf angezeigt.",
+      );
+    } catch (e) {
+      const msg =
+        e instanceof TypeError
+          ? "Der Server ist nicht erreichbar. Bitte Verbindung prüfen oder den Regel-Entwurf nutzen."
+          : e instanceof Error
+            ? e.message
+            : "Unbekannter Fehler.";
+      setError(msg);
+      setStatus("");
+    } finally {
+      setBusy(false);
+      setLive("");
+    }
   }
 
   async function copy() {
@@ -184,34 +281,59 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
           <section aria-labelledby={`${ids}-editor`}>
             <h2 id={`${ids}-editor`} className="text-lg font-semibold">Entwurf</h2>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={ruleDraft} className={`${btn} bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300`}>
+              <button type="button" onClick={ruleDraft} disabled={busy} className={`${btn} bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300`}>
                 Regel-Entwurf
               </button>
               <button
                 type="button"
-                disabled
+                onClick={claudeDraft}
+                disabled={busy}
                 aria-describedby={`${ids}-claude-hint`}
-                className={`${btn} border border-zinc-400 dark:border-zinc-600`}
+                className={`${btn} border border-zinc-900 hover:bg-zinc-100 dark:border-zinc-100 dark:hover:bg-zinc-800`}
               >
-                Mit Claude schreiben
+                {busy ? "Claude schreibt …" : "Mit Claude schreiben"}
               </button>
               <button
                 type="button"
                 onClick={copy}
-                disabled={!text}
+                disabled={!text || busy}
                 className={`${btn} border border-zinc-400 hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800`}
               >
                 Kopieren
               </button>
             </div>
             <p id={`${ids}-claude-hint`} className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-              „Mit Claude schreiben“ kommt in Phase 3.
+              Beide Knöpfe füllen Artikel, Push und Social für den gewählten Tag. Claude bekommt nur
+              die Fakten aus der Tabelle; jede Zahl wird danach geprüft.
             </p>
+            {error && (
+              <p role="alert" className="mt-3 rounded-md border border-red-700 bg-red-50 px-3 py-2 text-sm text-red-900 dark:bg-red-950 dark:text-red-100">
+                {error}
+              </p>
+            )}
+            {origin && !busy && (
+              <p className="mt-3 rounded-md bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800">
+                <span className="font-semibold">
+                  {origin.source === "claude" ? `Entwurf von Claude (${origin.model ?? "Modell unbekannt"})` : "Regel-Entwurf (ohne KI)"}
+                </span>
+                {origin.notice && <span className="block text-amber-900 dark:text-amber-200">{origin.notice}</span>}
+              </p>
+            )}
 
             <label htmlFor={`${ids}-text`} className="mt-4 block text-sm font-semibold">
               Text ({FORMATS.find((f) => f.id === format)!.label}, bearbeitbar)
             </label>
+            {busy && (
+              <div
+                aria-busy="true"
+                className="mt-1 max-h-[28rem] min-h-40 overflow-y-auto rounded-md border border-dashed border-zinc-400 bg-zinc-50 p-3 text-sm leading-relaxed whitespace-pre-wrap text-zinc-700 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"
+              >
+                {live || "Claude denkt nach …"}
+                <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-zinc-500 align-middle" aria-hidden="true" />
+              </div>
+            )}
             <textarea
+              hidden={busy}
               id={`${ids}-text`}
               ref={textareaRef}
               value={text}
@@ -251,6 +373,13 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
                     ? `✓ Alle ${check.tokens.length} Zahlen stehen in der Faktentabelle.`
                     : `✗ ${check.mismatches.length} ${check.mismatches.length === 1 ? "Zahl steht" : "Zahlen stehen"} nicht in der Faktentabelle: ${check.mismatches.map((m) => m.raw).join(", ")}`}
                 </p>
+                {warnings.length > 0 && (
+                  <ul className="mt-2 list-disc rounded-md bg-amber-50 py-2 pr-3 pl-7 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50">
+                    {warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                )}
                 <div className="mt-3 rounded-md border border-zinc-300 p-3 text-sm leading-relaxed whitespace-pre-wrap dark:border-zinc-700">
                   {segmentText(text, check.tokens).map((s, i) =>
                     s.kind === "bad" ? (

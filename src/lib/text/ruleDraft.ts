@@ -107,7 +107,8 @@ function headline(entries: Entry[], w: DayWords): string {
 
   const wet = best(entries.filter((e) => e.k.wet), (e) => e.f.precip, 1);
   if (wet && (wet.f.precip ?? 0) >= 5) {
-    return `Bis zu ${mm(wet.f.precip!)} Regen in ${wet.c.city.name} – das Wetter ${w.inline}`;
+    const what = (wet.c.snowMm ?? 0) > 0 ? "Niederschlag" : "Regen";
+    return `Bis zu ${mm(wet.f.precip!)} ${what} in ${wet.c.city.name} – das Wetter ${w.inline}`;
   }
 
   const cold = best(entries, (e) => e.f.tMin, -1);

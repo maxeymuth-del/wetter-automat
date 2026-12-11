@@ -49,6 +49,7 @@ Web-App, die aus der Prognose von GeoSphere Austria automatisch eine Wettermeldu
 - Claude über `@anthropic-ai/sdk`. Modell aus `CLAUDE_MODEL`, Standard `claude-sonnet-5-5`.
 - Antwort als Tool Use / JSON anfordern und mit `zod` prüfen. Ungültig → 1 Retry, dann Regel-Entwurf mit sichtbarem Hinweis.
 - Rate-Limit der Claude-Route: 10 Anfragen pro IP und Stunde, im Speicher (Demo-Lösung, im README erwähnen).
+- **Claude-Anbindung (Phase 3):** `POST /api/draft` mit `{ date }` holt die Fakten selbst und streamt NDJSON (`start`, `delta`, `retry`, `done`). Code: `src/lib/claude/` (Prompt, Schema, Aufruf), `src/lib/server/` (Ablauf, Rate-Limit). Strukturierte Ausgabe über `output_config.format` (JSON-Schema), Prüfung mit zod; `effort: "medium"`, `max_tokens: 16000`, Streaming mit `finalMessage()`. Kein `temperature`/`top_p`, kein Assistant-Prefill, kein `thinking: disabled`, kein erzwungenes `tool_choice` (alles 400 bei Sonnet 5.5). Refusal-Fallback serverseitig mit Beta `server-side-fallback-2026-07-01` und `fallbacks: "default"` – nur für Modelle, die ihn kennen. `stop_reason` immer vor dem Inhalt prüfen. Tests mocken das SDK, es gibt keine echten API-Aufrufe in Tests.
 
 ## Textregeln (gehen in den System-Prompt)
 
