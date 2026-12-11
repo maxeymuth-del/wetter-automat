@@ -12,7 +12,11 @@ export default function ZugangPage() {
       <div className="w-full max-w-sm rounded-lg border border-line bg-surface p-6 shadow-sm">
         <h1 className="font-serif text-2xl font-bold tracking-tight">Wetter-Automat</h1>
         <p className="mt-2 text-sm text-muted">
-          Diese Demo ist geschützt. Bitte gib den Zugangscode ein, den du von der Redaktion bekommen hast.
+          Schreibt aus der Prognose von GeoSphere Austria eine Wettermeldung für alle neun Bundesländer, als
+          Entwurf für die Redaktion.
+        </p>
+        <p className="mt-2 text-sm text-muted">
+          Die Demo ist geschützt. Den Zugangscode hast du zusammen mit dem Link bekommen.
         </p>
         <AccessForm />
       </div>

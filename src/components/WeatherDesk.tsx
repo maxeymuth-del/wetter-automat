@@ -401,7 +401,7 @@ export function WeatherDesk({
               placeholder="Noch kein Entwurf. Klick auf „Mit Claude schreiben“ oder „Regel-Entwurf“."
               rows={format === "article" ? 20 : 5}
               aria-describedby={`${ids}-count`}
-              className="mt-1 w-full rounded-md border border-line-strong bg-bg p-3 font-mono text-sm leading-relaxed placeholder:text-muted"
+              className="mt-1 w-full rounded-md border border-line-strong bg-bg p-3 font-sans text-[0.95rem] leading-relaxed placeholder:text-muted"
             />
             <p
               id={`${ids}-count`}

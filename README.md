@@ -2,7 +2,9 @@
 
 Die App schreibt aus der offiziellen Prognose von GeoSphere Austria eine fertige Wettermeldung für alle neun Bundesländer. Sie liefert einen Online-Artikel, eine Push-Nachricht und einen Social-Post. Die Redaktion prüft den Entwurf, bearbeitet ihn und kopiert ihn ins eigene System.
 
-**Live:** <https://wetter-automat.vercel.app> – Zugang nur mit Code (siehe [Zugangsschutz](#zugangsschutz)).
+*Bewerbungsprojekt von Maxi Eymuth für die KI-Stelle bei der Tageszeitung „Heute“. Kein offizielles Produkt der Zeitung, eigenes neutrales Design.*
+
+**Live:** <https://wetter-automat.vercel.app>. Der Zugangscode kommt auf Anfrage, siehe [Zugangsschutz](#zugangsschutz).
 
 ![Wetter-Automat am Desktop, heller Modus](docs/desktop-hell.png)
 
@@ -75,7 +77,7 @@ Vorlage: `.env.example`. Für die lokale Entwicklung als `.env.local` kopieren. 
 ## Tests und Prüfungen
 
 ```bash
-npm test              # 113 Unit-Tests (offline, mit echter GeoSphere-Antwort als Fixture)
+npm test              # 114 Unit-Tests (offline, mit echter GeoSphere-Antwort als Fixture)
 npm run lint          # ESLint
 npm run typecheck     # TypeScript
 npm run build         # Produktions-Build
@@ -130,6 +132,10 @@ Die Live-Demo ist nur mit Zugangscode nutzbar, alle Seiten und API-Routen inklus
 - **Automatischer Morgenlauf:** Täglich um 5 Uhr einen Entwurf vorbereiten und der Redaktion schicken, aber nicht veröffentlichen.
 - **Unwetter-Trigger:** Bei Sturmböen oder viel Neuschnee die Redaktion aktiv benachrichtigen.
 - **Social-Grafik:** Die Karte als fertiges Bild für Social Media exportieren.
+
+## Wie ich mit KI gearbeitet habe
+
+Die App ist mit Claude Code als Entwicklungswerkzeug entstanden. Ich habe die Anforderungen vorgegeben und die Ergebnisse geprüft. Den Code hat Claude in fünf Phasen geschrieben: Datenabruf, Regel-Entwurf, Claude-Anbindung, Design und Endcheck. Jede Phase endete mit Tests, einem Browser-Check und einem Commit. Die Regeln für Daten, Texte und Design stehen in [CLAUDE.md](CLAUDE.md) und galten für jeden Schritt. Gegen Halluzinationen hilft kein Vertrauen, sondern Prüfung: Claude bekommt nur die gerundeten Fakten. Der Zahlen-Check und der Wortregel-Check markieren alles, was nicht belegt ist. Fehler aus echten Testläufen, etwa „mild“ bei höchstens 7 Grad oder „in der Früh“ ohne Uhrzeit in den Daten, sind als neue Regeln in Prompt und Prüfung eingeflossen.
 
 ## Technik
 

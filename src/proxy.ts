@@ -38,6 +38,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Alles außer statischen Dateien, Favicon und der Code-Seite samt ihrer API
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|zugang|api/zugang).*)"],
+  // Alles außer statischen Dateien, Icon, Link-Vorschau-Bild und der Code-Seite samt ihrer API
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|opengraph-image|zugang|api/zugang).*)"],
 };

@@ -2,10 +2,27 @@ import type { Metadata, Viewport } from "next";
 import { THEME_SCRIPT } from "@/lib/ui/theme";
 import "./globals.css";
 
+const DESCRIPTION =
+  "Wettermeldung für alle neun Bundesländer aus der Prognose von GeoSphere Austria – als Entwurf für die Redaktion, mit Zahlen-Check.";
+
 export const metadata: Metadata = {
+  // Für absolute Links in der Vorschau (og:image). Auf Vercel die Produktionsadresse.
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000",
+  ),
   title: "Wetter-Automat",
-  description:
-    "Wettermeldung für alle neun Bundesländer aus der Prognose von GeoSphere Austria – Entwurf für die Redaktion.",
+  description: DESCRIPTION,
+  openGraph: {
+    title: "Wetter-Automat – Wettermeldung für alle neun Bundesländer",
+    description: DESCRIPTION,
+    siteName: "Wetter-Automat",
+    locale: "de_AT",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
