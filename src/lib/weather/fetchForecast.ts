@@ -113,7 +113,7 @@ export function parseForecast(json: unknown, cities: readonly City[] = CITIES): 
  */
 export async function fetchForecast(
   fetchImpl: typeof fetch = fetch,
-  timeoutMs = 15_000,
+  timeoutMs = 25_000,
 ): Promise<ForecastData> {
   let res: Response;
   try {

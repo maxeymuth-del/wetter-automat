@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { WeatherDesk } from "@/components/WeatherDesk";
 import { aggregateForecast, formatViennaDateTime } from "@/lib/weather/aggregate";
 import { loadForecast } from "@/lib/weather/server";
@@ -22,6 +23,9 @@ async function Desk() {
   try {
     result = await loadForecast();
   } catch {
+    // Fehlerzustand nie in die statische Seite backen (Build oder Revalidierung bei langsamer
+    // GeoSphere-API): Prerendering stoppt hier, die Meldung entsteht erst pro Anfrage.
+    await connection();
     return (
       <Shell>
         <p role="alert" className="mt-6 rounded-md border border-bad bg-bad-bg p-4 text-ink">
