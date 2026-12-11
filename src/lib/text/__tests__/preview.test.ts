@@ -81,3 +81,50 @@ describe("Regel-Entwurf hält die Wortregeln ein", () => {
     });
   });
 });
+
+describe("Wortregeln für Temperatur-Bewertungen", () => {
+  it("„mild“ erst ab 10 Grad Höchstwert", () => {
+    expect(wordRuleWarnings("Morgen bleibt es mild.", day({ tMax: 7 }))).toEqual([
+      "Gesamttext: „mild“ passt nicht zu den Fakten (Höchstwert unter 10 Grad).",
+    ]);
+    expect(wordRuleWarnings("Morgen bleibt es mild.", day({ tMax: 10 }))).toEqual([]);
+    expect(wordRuleWarnings("Ein milder Tag.", day({ tMax: 9.6 }))).toHaveLength(1);
+  });
+  it("„frühlingshaft“ erst ab 15 Grad", () => {
+    expect(wordRuleWarnings("Frühlingshafte 12 Grad", day({ tMax: 12 }))).toEqual([
+      "Gesamttext: „frühlingshaft“ passt nicht zu den Fakten (Höchstwert unter 15 Grad).",
+    ]);
+    expect(wordRuleWarnings("Frühlingshaft!", day({ tMax: 15.2 }))).toEqual([]);
+  });
+  it("im Absatz zählt der Höchstwert der eigenen Stadt", () => {
+    const d = day();
+    d.cities[7] = { ...d.cities[7], tMax: 12 }; // nur Graz
+    expect(wordRuleWarnings("Lead: mild in Graz.\n\nSteiermark\nMild bei 12 Grad.", d)).toEqual([]);
+    expect(wordRuleWarnings("Wien\nMild bei 6 Grad.", d)).toEqual([
+      "Absatz Wien: „mild“ passt nicht zu den Fakten (Höchstwert unter 10 Grad).",
+    ]);
+  });
+  it("„Milch“ oder „Familie“ lösen nichts aus", () => {
+    expect(wordRuleWarnings("Familie mit Milch", day())).toEqual([]);
+  });
+});
+
+describe("Regel-Entwurf: Stilregeln", () => {
+  it("keine Ziffern-Anzahlen, keine Nullwerte, keine Bewertungen", async () => {
+    const forecastJson = (await import("../../weather/__fixtures__/forecast.json")).default;
+    const { aggregateForecast } = await import("../../weather/aggregate");
+    const { parseForecast } = await import("../../weather/fetchForecast");
+    const { generateRuleDraft, draftToText, dayWords } = await import("../ruleDraft");
+    const zero = day({ sunHours: 0, precipMm: 0, tMax: 3 });
+    const days = [...aggregateForecast(parseForecast(forecastJson)).days, zero];
+    days.forEach((dd, i) => {
+      const draft = generateRuleDraft(dd, dayWords(dd.date, Math.min(i, 2)));
+      for (const f of ["article", "push", "social"] as const) {
+        const t = draftToText(draft, f);
+        expect(t).not.toMatch(/\d+ Landeshauptstädte/);
+        expect(t).not.toMatch(/(^|[^\d,])0 (mm|Stunden|Sonnenstunden)/);
+        expect(t).not.toMatch(/\bmild|frühling|eisig/i);
+      }
+    });
+  });
+});

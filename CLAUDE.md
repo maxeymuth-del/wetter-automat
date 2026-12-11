@@ -58,7 +58,10 @@ Web-App, die aus der Prognose von GeoSphere Austria automatisch eine Wettermeldu
 - „Sturm“ erst ab Böen von 75 km/h (ungerundeter Wert). „Glätte“ nur, wenn der Tiefstwert unter 0 °C liegt und Niederschlag gemeldet ist.
 - **Schnee-Schwelle** (`SNOW_MIN_MM = 1` in `src/lib/weather/facts.ts`): Ab 1 mm Schneefall (Wasserwert, Tagessumme) heißt es „Schnee“, das darf auch in Schlagzeile und Push. Darunter, aber > 0: nur „vereinzelt Schneeflocken“, ohne Mengenangabe, nie in Schlagzeile oder Push. Ohne Schneefall in den Daten kein Schnee-Wort. Schneemengen sind Wasserwert, keine Schneehöhe.
 - Schlagzeile immer mit Zahl, aber ohne schiefe Kombinationen (nicht „Schnee in Innsbruck: höchstens 6 Grad“). Gut: „Morgen Schnee in drei Landeshauptstädten – Höchstwerte 3 bis 7 Grad“.
-- Anzahlen von Landeshauptstädten („drei“, „neun“) gelten als abgeleitete Fakten und dürfen ausgeschrieben werden.
+- Anzahlen von Landeshauptstädten („drei“, „neun“) gelten als abgeleitete Fakten und werden **immer als Wort** geschrieben („zwei Landeshauptstädte“, nie „2 Landeshauptstädte“).
+- Keine Nullwerte als Zahl („0 Sonnenstunden“, „0 mm“): in Worten („kaum Sonne“, „trocken“) oder weglassen.
+- Keine Bewertungen, die nicht aus den Zahlen folgen (Ergebnis des ersten echten Claude-Laufs am 11.12.2026: „bleibt mild“ bei 1 bis 7 Grad). Schwellen in `src/lib/weather/facts.ts`: „mild“ ab `MILD_MIN_C = 10` °C Höchstwert, „frühlingshaft“ ab `SPRING_MIN_C = 15` °C (ungerundet; im Bundesland-Absatz zählt die eigene Stadt). „Eisig“ und Ähnliches nur bei deutlichen Minusgraden. Der Wortregel-Check warnt bei „mild“/„frühlingshaft“ unter der Schwelle.
+- Hashtags im Social-Post sind vorerst erlaubt.
 - Ausgaben: Schlagzeile, Lead, ein Absatz pro Bundesland, Push-Nachricht (max. 110 Zeichen), Social-Post (max. 200 Zeichen).
 
 ## Zahlen-Check

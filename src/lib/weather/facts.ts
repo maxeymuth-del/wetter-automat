@@ -39,6 +39,14 @@ export const STORM_KMH = 75;
 export const SNOW_MIN_MM = 1;
 
 /**
+ * Bewertende Temperaturwörter brauchen eine Grundlage in den Zahlen: „mild“ erst, wenn
+ * irgendwo (im Absatz: in dieser Stadt) der Höchstwert mindestens so hoch ist,
+ * „frühlingshaft“ entsprechend. Geprüft wird der ungerundete Höchstwert.
+ */
+export const MILD_MIN_C = 10;
+export const SPRING_MIN_C = 15;
+
+/**
  * Was der Text über eine Stadt sagen darf. Die Regeln aus CLAUDE.md sind Mindest-
  * bedingungen; wo der gerundete Wert 0 wäre, wird das Wort bewusst nicht verwendet,
  * damit Text und Tabelle nie widersprechen.

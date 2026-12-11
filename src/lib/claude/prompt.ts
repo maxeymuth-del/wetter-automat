@@ -1,6 +1,6 @@
 import type { DayFacts } from "../weather/aggregate";
 import { partialLabel } from "../weather/aggregate";
-import { conditions, derivedCounts, roundFacts, SNOW_MIN_MM, STORM_KMH } from "../weather/facts";
+import { conditions, derivedCounts, MILD_MIN_C, roundFacts, SNOW_MIN_MM, SPRING_MIN_C, STORM_KMH } from "../weather/facts";
 import { PUSH_MAX, SOCIAL_MAX, weekdayOf, type DayWords } from "../text/ruleDraft";
 
 /**
@@ -13,6 +13,9 @@ Stil
 - Kurze Sätze. Klare, einfache Sprache.
 - Österreichisches Deutsch (z. B. Jänner, heuer). Sprich die Leser mit „du“ an.
 - Dezimalkomma (0,3 mm, nicht 0.3 mm). Minusgrade als „minus 3 Grad“ oder „-3 Grad“.
+- Anzahlen von Landeshauptstädten immer als Wort („zwei Landeshauptstädte“, nicht „2 Landeshauptstädte“).
+- Keine Nullwerte als Zahl: statt „0 Sonnenstunden“ oder „0 mm Regen“ in Worten („kaum Sonne“, „trocken“) oder weglassen.
+- Keine Bewertungen, die nicht aus den Zahlen folgen. „Mild“ erst ab ${MILD_MIN_C} Grad Höchstwert, „frühlingshaft“ erst ab ${SPRING_MIN_C} Grad; „eisig“, „bitterkalt“ und Ähnliches nur bei deutlichen Minusgraden. Im Zweifel die Zahl nennen statt sie zu bewerten.
 - Die Schlagzeile enthält immer eine Zahl aus den Fakten. Keine schiefen Kombinationen wie „Schnee in Innsbruck: höchstens 6 Grad“; besser z. B. „Morgen Schnee in drei Landeshauptstädten – Höchstwerte 3 bis 7 Grad“.
 
 Fakten

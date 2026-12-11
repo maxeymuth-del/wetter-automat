@@ -1,5 +1,5 @@
 import type { CityDayFacts, DayFacts } from "../weather/aggregate";
-import { conditions, SNOW_MIN_MM, STORM_KMH, type Conditions } from "../weather/facts";
+import { conditions, MILD_MIN_C, SNOW_MIN_MM, SPRING_MIN_C, STORM_KMH } from "../weather/facts";
 
 /**
  * Wortregel-Check. Im Absatz eines Bundeslands gelten die Fakten DIESER
@@ -13,41 +13,55 @@ import { conditions, SNOW_MIN_MM, STORM_KMH, type Conditions } from "../weather/
 interface Rule {
   label: string;
   pattern: RegExp;
-  allowed: (k: Conditions) => boolean;
+  allowed: (c: CityDayFacts) => boolean;
   why: string;
 }
+
+const atLeast = (c: CityDayFacts, min: number) => c.tMax !== null && c.tMax >= min;
 
 const RULES: Rule[] = [
   {
     label: "Sturm",
     pattern: /sturm/i,
-    allowed: (k) => k.storm,
+    allowed: (c) => conditions(c).storm,
     why: `keine Böen ab ${STORM_KMH} km/h`,
   },
   {
     label: "Glätte",
     pattern: /glätte|glatt/i,
-    allowed: (k) => k.icy,
+    allowed: (c) => conditions(c).icy,
     why: "keine Minusgrade mit Niederschlag",
   },
   {
     label: "Schnee",
     pattern: /schnee(?!flocke)/i,
-    allowed: (k) => k.snow,
+    allowed: (c) => conditions(c).snow,
     why: `weniger als ${SNOW_MIN_MM} mm Schneefall – höchstens „vereinzelt Schneeflocken“`,
   },
   {
     label: "Schneeflocken",
     pattern: /schneeflocke/i,
-    allowed: (k) => k.snow || k.flurries,
+    allowed: (c) => conditions(c).snow || conditions(c).flurries,
     why: "kein Schneefall in den Daten",
+  },
+  {
+    label: "mild",
+    pattern: /\bmild/i,
+    allowed: (c) => atLeast(c, MILD_MIN_C),
+    why: `Höchstwert unter ${MILD_MIN_C} Grad`,
+  },
+  {
+    label: "frühlingshaft",
+    pattern: /frühling/i,
+    allowed: (c) => atLeast(c, SPRING_MIN_C),
+    why: `Höchstwert unter ${SPRING_MIN_C} Grad`,
   },
 ];
 
-function check(text: string, ks: Conditions[], where: string): string[] {
+function check(text: string, cities: CityDayFacts[], where: string): string[] {
   const out: string[] = [];
   for (const r of RULES) {
-    if (r.pattern.test(text) && !ks.some(r.allowed)) {
+    if (r.pattern.test(text) && !cities.some(r.allowed)) {
       out.push(`${where}: „${r.label}“ passt nicht zu den Fakten (${r.why}).`);
     }
   }
@@ -55,7 +69,6 @@ function check(text: string, ks: Conditions[], where: string): string[] {
 }
 
 export function wordRuleWarnings(text: string, day: DayFacts): string[] {
-  const all = day.cities.map(conditions);
   const byState = new Map<string, CityDayFacts>(day.cities.map((c) => [c.city.state, c]));
   const general: string[] = [];
   const warnings: string[] = [];
@@ -64,10 +77,10 @@ export function wordRuleWarnings(text: string, day: DayFacts): string[] {
     const [first, ...rest] = block.split("\n");
     const city = byState.get(first.trim());
     if (city && rest.length) {
-      warnings.push(...check(rest.join("\n"), [conditions(city)], `Absatz ${city.city.state}`));
+      warnings.push(...check(rest.join("\n"), [city], `Absatz ${city.city.state}`));
     } else {
       general.push(block);
     }
   }
-  return [...check(general.join("\n"), all, "Gesamttext"), ...warnings];
+  return [...check(general.join("\n"), day.cities, "Gesamttext"), ...warnings];
 }
