@@ -52,3 +52,12 @@ describe("runDraft", () => {
     expect(events.at(-1)).toMatchObject({ type: "done", source: "rule", notice: expect.stringContaining(text) });
   });
 });
+
+describe("safeErrorText", () => {
+  it("entfernt Keys aus Fehlermeldungen", async () => {
+    const { safeErrorText } = await import("../draftService");
+    const t = safeErrorText(new TypeError('Headers.append: "Bearer sk-ant-api03-abcDEF_123 \nCLAUDE_MODEL=x" is an invalid header value.'));
+    expect(t).not.toContain("abcDEF");
+    expect(t).toContain("TypeError");
+  });
+});

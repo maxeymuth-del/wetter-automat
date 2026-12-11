@@ -113,7 +113,16 @@ export async function runDraft(opts: {
       });
     }
   } catch (err) {
-    console.error("Claude-Aufruf fehlgeschlagen:", err instanceof Error ? err.message : err);
+    console.error("Claude-Aufruf fehlgeschlagen:", safeErrorText(err));
     emit({ type: "done", source: "rule", draft: rule(), notice: claudeErrorNotice(err) });
   }
+}
+
+/** Fehlertext fürs Log – ohne Geheimnisse (Keys können in SDK-Fehlermeldungen landen). */
+export function safeErrorText(err: unknown): string {
+  const raw = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  return raw
+    .replace(/sk-ant-[A-Za-z0-9_\-*.]+/g, "sk-ant-…")
+    .replace(/(Bearer|x-api-key)\s+\S+/gi, "$1 …")
+    .slice(0, 300);
 }
