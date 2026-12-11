@@ -3,7 +3,7 @@ import { z } from "zod";
 import { claudeModel } from "@/lib/claude/generate";
 import { claudeRateLimit, clientIp, CLAUDE_LIMIT_PER_HOUR } from "@/lib/server/rateLimit";
 import { resolveDay, runDraft, type DraftEvent } from "@/lib/server/draftService";
-import { getForecast } from "@/lib/weather/server";
+import { loadForecast } from "@/lib/weather/server";
 
 // Läuft in der Node.js-Runtime (Standard; mit Cache Components darf "runtime" nicht gesetzt werden).
 export const maxDuration = 120;
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
   let forecast;
   try {
-    forecast = await getForecast();
+    forecast = await loadForecast();
   } catch {
     return jsonError(503, "geosphere", "Die Prognose von GeoSphere Austria ist gerade nicht erreichbar.");
   }

@@ -40,7 +40,9 @@ export function buildForecastUrl(cities: readonly City[] = CITIES): string {
   for (const p of PARAMETERS) params.append("parameters", p);
   for (const c of cities) params.append("lat_lon", `${c.lat},${c.lon}`);
   params.append("output_format", "geojson");
-  return `${FORECAST_ENDPOINT}?${params.toString()}`;
+  // GEOSPHERE_ENDPOINT nur zum Testen eines Ausfalls (z. B. auf eine ungültige Adresse setzen).
+  const base = process.env.GEOSPHERE_ENDPOINT?.trim() || FORECAST_ENDPOINT;
+  return `${base}?${params.toString()}`;
 }
 
 const valueSchema = z.number().nullable();

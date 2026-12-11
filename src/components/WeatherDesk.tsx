@@ -108,7 +108,32 @@ function Segmented<T extends string>({
 const btn =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
-export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: string }) {
+/** Ab so vielen Stunden seit dem Modelllauf gelten die Daten als veraltet (Läufe kommen alle 3 h). */
+const STALE_HOURS = 6;
+
+/** Ganze Stunden seit dem Modelllauf – erst im Browser bekannt (auf dem Server: null). */
+function useHoursSince(iso: string): number | null {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => Math.floor((Date.now() - Date.parse(iso)) / 3_600_000),
+    () => null,
+  );
+}
+
+export function WeatherDesk({
+  days,
+  dataStand,
+  referenceTime,
+  stale = false,
+}: {
+  days: DayFacts[];
+  dataStand: string;
+  referenceTime: string;
+  /** GeoSphere war beim letzten Abruf nicht erreichbar – gezeigt werden gespeicherte Daten */
+  stale?: boolean;
+}) {
+  const age = useHoursSince(referenceTime);
+  const outdated = stale || (age !== null && age >= STALE_HOURS);
   const today = useViennaToday();
   const ids = useId();
 
@@ -239,7 +264,7 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
 
   return (
     <>
-      <div className="sticky top-0 z-20 border-b border-warn-line bg-warn-bg text-xs text-warn-ink sm:text-sm">
+      <aside aria-label="Hinweis und Datenstand" className="sticky top-0 z-20 border-b border-warn-line bg-warn-bg text-xs text-warn-ink sm:text-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-0.5 px-4 py-1.5 sm:px-6 sm:py-2">
           <strong className="inline-flex items-center gap-1.5">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -249,8 +274,15 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
           </strong>
           <span>Datenstand: Modelllauf {dataStand} (Wiener Zeit)</span>
           <span>Quelle: GeoSphere Austria</span>
+          {outdated && (
+            <span role="status" className="w-full font-semibold">
+              {stale
+                ? "GeoSphere Austria ist gerade nicht erreichbar – angezeigt werden die zuletzt geladenen Daten."
+                : `Achtung: Die Daten sind ${age} Stunden alt – neue Modellläufe kommen nicht an.`}
+            </span>
+          )}
         </div>
-      </div>
+      </aside>
 
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-7xl items-start justify-between gap-3 px-4 py-4 sm:items-center sm:px-6">
@@ -405,7 +437,7 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
                     ))}
                   </ul>
                 )}
-                <div className="mt-3 max-h-[28rem] overflow-y-auto rounded-md border border-line p-3 text-sm leading-relaxed whitespace-pre-wrap">
+                <div tabIndex={0} role="region" aria-label="Geprüfter Text mit Markierungen" className="mt-3 max-h-[28rem] overflow-y-auto rounded-md border border-line p-3 text-sm leading-relaxed whitespace-pre-wrap">
                   {segmentText(text, check.tokens).map((s, i) =>
                     s.kind === "bad" ? (
                       <mark

@@ -122,7 +122,7 @@ describe("generateWithClaude", () => {
 
 describe("Prompt", () => {
   it("enthält alle Textregeln", () => {
-    for (const s of ["du", "Dezimalkomma", "Jänner", "75 km/h", "1 mm", "Glätte", "über Grund", "Erfinde nichts", "110", "200", "Teil-Tag", "„Mild“ erst ab 10 Grad", "„frühlingshaft“ erst ab 15 Grad", "zwei Landeshauptstädte", "0 Sonnenstunden", "nicht was ausbleibt", "keine Uhrzeiten"]) {
+    for (const s of ["du", "Dezimalkomma", "Jänner", "75 km/h", "1 mm", "Glätte", "über Grund", "Erfinde nichts", "110", "200", "Teil-Tag", "„Mild“ erst ab 10 Grad", "„frühlingshaft“ erst ab 15 Grad", "zwei Landeshauptstädte", "0 Sonnenstunden", "nicht was ausbleibt", "keine Uhrzeiten", "Prüf vor der Antwort"]) {
       expect(SYSTEM_PROMPT).toContain(s);
     }
   });

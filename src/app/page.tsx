@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { WeatherDesk } from "@/components/WeatherDesk";
 import { aggregateForecast, formatViennaDateTime } from "@/lib/weather/aggregate";
-import { getForecast } from "@/lib/weather/server";
+import { loadForecast } from "@/lib/weather/server";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div className="border-b border-warn-line bg-warn-bg px-4 py-2 text-sm font-semibold text-warn-ink sm:px-6">
+      <aside aria-label="Hinweis" className="border-b border-warn-line bg-warn-bg px-4 py-2 text-sm font-semibold text-warn-ink sm:px-6">
         Entwurf – vor Veröffentlichung prüfen
-      </div>
+      </aside>
       <main id="entwurf" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
         <h1 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">Wetter-Automat</h1>
         {children}
@@ -18,9 +18,9 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 async function Desk() {
-  let result: Awaited<ReturnType<typeof getForecast>>;
+  let result: Awaited<ReturnType<typeof loadForecast>>;
   try {
-    result = await getForecast();
+    result = await loadForecast();
   } catch {
     return (
       <Shell>
@@ -33,7 +33,14 @@ async function Desk() {
     );
   }
   const { days, referenceTime } = aggregateForecast(result.data);
-  return <WeatherDesk days={days} dataStand={formatViennaDateTime(referenceTime)} />;
+  return (
+    <WeatherDesk
+      days={days}
+      dataStand={formatViennaDateTime(referenceTime)}
+      referenceTime={referenceTime}
+      stale={result.stale}
+    />
+  );
 }
 
 export default function Home() {

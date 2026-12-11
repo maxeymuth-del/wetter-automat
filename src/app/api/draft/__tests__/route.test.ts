@@ -3,7 +3,7 @@ import forecastJson from "@/lib/weather/__fixtures__/forecast.json";
 import { parseForecast } from "@/lib/weather/fetchForecast";
 
 vi.mock("@/lib/weather/server", () => ({
-  getForecast: vi.fn(async () => ({ data: parseForecast(forecastJson), fetchedAt: "" })),
+  loadForecast: vi.fn(async () => ({ data: parseForecast(forecastJson), fetchedAt: "", stale: false })),
 }));
 // Mit Key nie echt Claude aufrufen: runDraft ersetzen, resolveDay echt lassen.
 vi.mock("@/lib/server/draftService", async (orig) => {
@@ -15,7 +15,7 @@ vi.mock("@/lib/server/draftService", async (orig) => {
 });
 
 const { POST } = await import("../route");
-const { getForecast } = await import("@/lib/weather/server");
+const { loadForecast } = await import("@/lib/weather/server");
 
 function req(body: unknown, ip = "1.1.1.1") {
   return new Request("http://localhost/api/draft", {
@@ -40,7 +40,7 @@ describe("POST /api/draft", () => {
   });
 
   it("meldet, wenn GeoSphere nicht erreichbar ist", async () => {
-    vi.mocked(getForecast).mockRejectedValueOnce(new Error("down"));
+    vi.mocked(loadForecast).mockRejectedValueOnce(new Error("down"));
     const res = await POST(req({ date: "2026-12-12" }));
     expect(res.status).toBe(503);
     expect((await res.json()).message).toContain("GeoSphere");

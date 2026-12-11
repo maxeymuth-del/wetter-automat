@@ -1,36 +1,125 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wetter-Automat
 
-## Getting Started
+Die App schreibt aus der offiziellen Prognose von GeoSphere Austria eine fertige Wettermeldung für alle neun Bundesländer. Sie liefert einen Online-Artikel, eine Push-Nachricht und einen Social-Post. Die Redaktion prüft den Entwurf, bearbeitet ihn und kopiert ihn ins eigene System.
 
-First, run the development server:
+**Live:** folgt nach dem Deployment
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+![Wetter-Automat am Desktop, heller Modus](docs/desktop-hell.png)
+
+<p>
+  <img src="docs/handy-hell.png" alt="Wetter-Automat am Handy, heller Modus" width="260">
+  <img src="docs/handy-dunkel.png" alt="Wetter-Automat am Handy, dunkler Modus" width="260">
+</p>
+
+## Warum
+
+Die tägliche Wettermeldung ist Routine. Zahlen aus einer Tabelle müssen in neun gleich gebaute Absätze. Der Wetter-Automat nimmt diese Routine ab, **die Entscheidung bleibt beim Menschen**:
+
+- **Nichts wird automatisch veröffentlicht.** Die App erzeugt nur Entwürfe. Über der Seite steht immer „Entwurf – vor Veröffentlichung prüfen“.
+- **Jede Zahl ist überprüfbar.** Neben dem Entwurf stehen die Faktentabelle und der Zahlen-Check.
+- **Die KI ist optional.** Ohne Anthropic-Key schreibt ein regelbasierter Generator den Entwurf, ohne KI.
+
+## So funktioniert es
+
+```
+GeoSphere-Prognose  →  Tagesfakten  →  Entwurf  →  Prüfung  →  Redaktion
+(stündlich, 9 Städte)  (gerundet)    (Regeln oder  (Zahlen-Check,  (bearbeitet,
+                                        Claude)       Wortregeln)     kopiert)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **Daten:** Eine einzige Anfrage an GeoSphere Austria liefert die stündliche Prognose für die neun Landeshauptstädte: Temperatur, Niederschlag, Schneefall, Bewölkung, Böen, Sonnenscheindauer und Schneefallgrenze. Das Ergebnis wird 30 Minuten zwischengespeichert.
+2. **Fakten:**
+   - Die Stundenwerte werden zu Tagesfakten je Stadt verdichtet: Tiefst- und Höchstwert, Niederschlagssumme, Sonnenstunden, stärkste Böe.
+   - Die Tage werden nach Wiener Zeit gebildet, Sommer- und Winterzeit inklusive.
+   - Danach wird gerundet: Temperatur auf ganze Grad, Niederschlag auf 1 mm (darunter auf 0,1 mm), Sonne auf ganze Stunden, Böen auf 5 km/h, Schneefallgrenze auf 100 m.
+   - Teil-Tage werden gekennzeichnet, z. B. „Werte bis 16 Uhr“.
+3. **Entwurf:**
+   - **Regel-Entwurf:** Ein Generator ohne KI baut aus den Fakten Schlagzeile, Lead, neun Absätze, Push und Social.
+   - **Mit Claude schreiben:** Claude bekommt *nur* die gerundeten Fakten und die Textregeln. Die Antwort kommt als JSON und wird gegen ein Schema geprüft. Ist sie ungültig, gibt es genau einen zweiten Versuch, danach den Regel-Entwurf mit sichtbarem Hinweis. Der Text erscheint live, während Claude schreibt.
+4. **Prüfung:**
+   - **Zahlen-Check:** Jede Zahl im Text muss in der Faktentabelle stehen, sonst wird sie rot markiert, unterstrichen und mit ✗ versehen. Erlaubt sind außerdem das Datum, die Stunden eines Teil-Tages und abgeleitete Anzahlen wie „zwei Landeshauptstädte“.
+   - **Wortregeln:** Der Check warnt, wenn ein Wort nicht zu den Fakten passt. Die Regeln gelten im Absatz eines Bundeslands für dessen Landeshauptstadt:
+     - „Sturm“ erst ab Böen von 75 km/h.
+     - „Glätte“ nur bei Minusgraden *und* Niederschlag.
+     - „Schnee“ erst ab 1 mm Wasserwert, darunter nur „vereinzelt Schneeflocken“.
+     - „mild“ erst ab 10 °C, „frühlingshaft“ erst ab 15 °C.
+     - Keine Tageszeiten, weil die Daten keine Uhrzeit für Tiefst- und Höchstwerte enthalten.
+5. **Redaktion:** Den Text im Feld bearbeiten, der Zahlen-Check läuft dabei live mit. Dann „Kopieren“.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Dazu kommt eine Österreich-Karte mit Höchst- und Tiefstwert je Landeshauptstadt. Symbole für Sturm, Schnee, Niederschlag und Sonne erscheinen nur dort, wo auch die Wortregeln das Wort erlauben.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Die Seite funktioniert auf Desktop und Handy, im hellen und dunklen Modus. Sie ist per Tastatur bedienbar, und der Kontrast erfüllt WCAG AA (geprüft mit axe).
 
-## Learn More
+## Installation
 
-To learn more about Next.js, take a look at the following resources:
+Voraussetzung: [Node.js](https://nodejs.org) 24.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm install
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Dann <http://localhost:3000> öffnen. Ohne weitere Einstellungen funktioniert alles außer „Mit Claude schreiben“, das liefert dann den Regel-Entwurf.
 
-## Deploy on Vercel
+## Umgebungsvariablen
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Vorlage: `.env.example`. Für die lokale Entwicklung als `.env.local` kopieren. Diese Datei ist in `.gitignore` und wird nie committet.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Variable | Pflicht | Bedeutung |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | nein | Key für „Mit Claude schreiben“. Wird nur auf dem Server verwendet und nie an den Browser geschickt. Ohne Key: Regel-Entwurf. |
+| `CLAUDE_MODEL` | nein | Claude-Modell, Standard `claude-sonnet-5-5`. |
+| `GEOSPHERE_ENDPOINT` | nein | Nur zum Testen eines Ausfalls: andere Adresse für die Prognose. Im Betrieb leer lassen. |
+
+## Tests und Prüfungen
+
+```bash
+npm test              # 101 Unit-Tests (offline, mit echter GeoSphere-Antwort als Fixture)
+npm run lint          # ESLint
+npm run typecheck     # TypeScript
+npm run build         # Produktions-Build
+```
+
+Barrierefreiheit (axe) und Screenshots gegen einen laufenden Server:
+
+```bash
+npm run build && npm start          # Terminal 1
+npm run check:ui                    # Terminal 2: axe hell/dunkel, Desktop/Handy
+npm run check:ui -- --shots         # zusätzlich Screenshots nach docs/
+```
+
+`check:ui` nutzt das installierte Google Chrome. Ein anderer Browser lässt sich mit `CHROME_PATH=…` angeben, eine andere Adresse mit `BASE_URL=…`.
+
+## Deployment
+
+Schritt-für-Schritt-Anleitung für Vercel: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Datenquelle und Lizenz
+
+- **Wetterdaten:** Datenquelle: GeoSphere Austria - https://data.hub.geosphere.at
+  - Datensatz „Hochauflösendes Wettermodell für Österreich (C-LAEF AlpeAdria deterministisch)“, DOI [10.60669/rv80-9d61](https://doi.org/10.60669/rv80-9d61).
+  - Lizenz [Creative Commons Namensnennung 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.de).
+  - Die Werte werden von dieser App verdichtet und gerundet. Die Quellzeile steht in der App immer sichtbar.
+- **Karte:** Made with [Natural Earth](https://www.naturalearthdata.com), Datensatz „Admin 1 – States, Provinces“ (1:10 Mio.), Public Domain.
+  - Für die App vereinfacht und projiziert mit `scripts/build-map.mjs`.
+- **Design:** eigenes, neutrales Design mit Systemschriften. Keine Logos, Schriften oder Farben einer Zeitung.
+
+## Bekannte Grenzen
+
+- **Rate-Limit nur pro Server-Instanz:** „Mit Claude schreiben“ ist auf 10 Entwürfe pro IP und Stunde begrenzt. Der Zähler liegt im Speicher, auf Vercel also pro Instanz, und beginnt nach jedem Neustart von vorn. Das reicht als Demo. Für den Betrieb wäre ein gemeinsamer Speicher nötig, z. B. Redis.
+- **Schneefallgrenze über Grund:** GeoSphere liefert die Schneefallgrenze als Höhe über dem Boden, nicht über dem Meer. Gewertet werden nur Stunden mit Niederschlag. Im Text kommt sie nur vor, wenn es auch schneit.
+- **Schnee als Wasserwert:** Schneemengen sind Millimeter Wasser, keine Schneehöhe.
+- **Prognose ab der aktuellen Stunde:** Die API liefert rund 57 Stunden ab jetzt. „Heute“ und „übermorgen“ sind deshalb meist Teil-Tage. Das ist in der App gekennzeichnet.
+- **Ausfall von GeoSphere:** Die App zeigt die zuletzt geladenen Daten mit Hinweis. Gibt es keine, kommt eine klare Fehlermeldung. Sind die Daten älter als 6 Stunden, erscheint ein Warnhinweis.
+- **Claude hält sich nicht immer an jede Stilregel:** Im Test kam etwa „ohne Sturm“ vor, obwohl der Prompt das untersagt. Der Wortregel-Check fängt solche Fälle ab und zeigt sie an. Deshalb bleibt der Mensch die letzte Instanz.
+
+## Ausbauideen
+
+- **Bezirke:** Prognose für alle Bezirkshauptstädte, z. B. für Regionalausgaben.
+- **Automatischer Morgenlauf:** Täglich um 5 Uhr einen Entwurf vorbereiten und der Redaktion schicken, aber nicht veröffentlichen.
+- **Unwetter-Trigger:** Bei Sturmböen oder viel Neuschnee die Redaktion aktiv benachrichtigen.
+- **Social-Grafik:** Die Karte als fertiges Bild für Social Media exportieren.
+
+## Technik
+
+Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS 4, Vitest, zod, `@anthropic-ai/sdk`. Projektregeln und Entscheidungen stehen in [CLAUDE.md](CLAUDE.md).

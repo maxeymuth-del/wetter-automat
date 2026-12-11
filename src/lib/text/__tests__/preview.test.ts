@@ -135,3 +135,11 @@ describe("Wortregel Sturm erfasst auch „stürmisch“", () => {
     expect(wordRuleWarnings("Stürmisch in Wien.", day({ gustMaxKmh: 90 }))).toEqual([]);
   });
 });
+
+describe("Wortregel Tageszeit", () => {
+  it("warnt bei erfundenen Tageszeiten, nicht bei „Morgen“ als Tag", () => {
+    expect(wordRuleWarnings("Klagenfurt hat in der Früh minus 5 Grad.", day())).toHaveLength(1);
+    expect(wordRuleWarnings("In Innsbruck am Morgen minus 2 Grad.", day())).toHaveLength(1);
+    expect(wordRuleWarnings("Morgen, Samstag, bis 7 Grad. Tagsüber trocken.", day())).toEqual([]);
+  });
+});

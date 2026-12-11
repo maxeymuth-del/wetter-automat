@@ -61,7 +61,7 @@ Web-App, die aus der Prognose von GeoSphere Austria automatisch eine Wettermeldu
 - Anzahlen von Landeshauptstädten („drei“, „neun“) gelten als abgeleitete Fakten und werden **immer als Wort** geschrieben („zwei Landeshauptstädte“, nie „2 Landeshauptstädte“).
 - Keine Nullwerte als Zahl („0 Sonnenstunden“, „0 mm“): in Worten („kaum Sonne“, „trocken“) oder weglassen.
 - Keine Bewertungen, die nicht aus den Zahlen folgen (Ergebnis des ersten echten Claude-Laufs am 11.12.2026: „bleibt mild“ bei 1 bis 7 Grad). Schwellen in `src/lib/weather/facts.ts`: „mild“ ab `MILD_MIN_C = 10` °C Höchstwert, „frühlingshaft“ ab `SPRING_MIN_C = 15` °C (ungerundet; im Bundesland-Absatz zählt die eigene Stadt). „Eisig“ und Ähnliches nur bei deutlichen Minusgraden. Der Wortregel-Check warnt bei „mild“/„frühlingshaft“ unter der Schwelle.
-- Nur schreiben, was passiert, nicht was ausbleibt („Kein Sturm in Sicht“ löst sonst den Wortregel-Check aus). Keine Tageszeiten zu Tiefst- und Höchstwerten, die Fakten enthalten keine Uhrzeit.
+- Nur schreiben, was passiert, nicht was ausbleibt („Kein Sturm in Sicht“ löst sonst den Wortregel-Check aus). Keine Tageszeiten zu Tiefst- und Höchstwerten, die Fakten enthalten keine Uhrzeit. Der Wortregel-Check warnt bei Tageszeiten („in der Früh“, „am Morgen“, „in der Nacht“). Der Prompt endet mit einer Selbstprüfung auf diese häufigen Fehler (Ergebnis des dritten echten Laufs: „ohne Sturm“ und „in der Früh“ kamen trotz Regel vor – der Check bleibt das Sicherheitsnetz).
 - Hashtags im Social-Post sind vorerst erlaubt.
 - Ausgaben: Schlagzeile, Lead, ein Absatz pro Bundesland, Push-Nachricht (max. 110 Zeichen), Social-Post (max. 200 Zeichen).
 
@@ -97,7 +97,7 @@ Rundungsregeln (`src/lib/weather/rounding.ts`):
 
 - Vitest (`npm test`): Tagesaggregation (inkl. Zeitumstellung und Teil-Tage), Umrechnungen, Regel-Generator, Zahlen-Abgleich. Echte API-Antwort liegt als Fixture in `src/lib/weather/__fixtures__/` – Tests laufen offline.
 - `npm run lint`, `npx tsc --noEmit` und `npm run build` ohne Fehler.
-- GeoSphere nicht erreichbar → letzte gespeicherte Daten mit deutlichem Hinweis, sonst klare Fehlermeldung.
+- GeoSphere nicht erreichbar → letzte gespeicherte Daten mit deutlichem Hinweis, sonst klare Fehlermeldung. Umsetzung: `loadForecast()` in `src/lib/weather/server.ts` (letzter erfolgreicher Abruf je Instanz, `stale: true`); Hinweis im gelben Balken, auch wenn der Modelllauf ≥ 6 h alt ist. Ausfall testen mit `GEOSPHERE_ENDPOINT=https://example.invalid/x`. Barrierefreiheit: `npm run check:ui` (axe über playwright-core mit installiertem Chrome).
 - README auf Deutsch: Zweck, Screenshot, Live-Link, Installation, Umgebungsvariablen, Datenquelle/Lizenz, Ausbauideen (Bezirke, automatischer Morgenlauf, Unwetter-Trigger, Social-Grafik).
 
 ## Arbeitsweise

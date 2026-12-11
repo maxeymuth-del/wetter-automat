@@ -42,6 +42,12 @@ Aufbau
 - push: höchstens ${PUSH_MAX} Zeichen inklusive Leerzeichen, mit Zahl.
 - social: höchstens ${SOCIAL_MAX} Zeichen inklusive Leerzeichen, darf mit Hashtags enden.
 
+Prüf vor der Antwort jeden Text (auch Push und Social) auf diese häufigen Fehler und schreib ihn um, falls nötig:
+- Verneinungen wie „ohne Sturm“, „kein Sturm“, „nirgends stürmisch“ – streichen.
+- Tageszeiten wie „in der Früh“, „am Morgen“, „in der Nacht“ – streichen.
+- Vergleiche und Ranglisten, die die Fakten nicht eindeutig hergeben (z. B. „am kältesten im Norden“, wenn eine andere Stadt gleich kalt ist, oder Himmelsrichtungen, die keine Stadt belegt) – streichen. Eindeutige Vergleiche wie „die meiste Sonne hat Klagenfurt mit 8 Stunden“ sind erlaubt.
+- Anzahlen von Landeshauptstädten als Ziffer – als Wort schreiben.
+
 Antworte ausschließlich im vorgegebenen JSON-Format.`;
 
 /** Fakten eines Tages als JSON für den User-Turn – nur gerundete Werte. */

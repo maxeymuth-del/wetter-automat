@@ -56,6 +56,12 @@ const RULES: Rule[] = [
     allowed: (c) => atLeast(c, SPRING_MIN_C),
     why: `Höchstwert unter ${SPRING_MIN_C} Grad`,
   },
+  {
+    label: "Tageszeit",
+    pattern: /in der früh|am (frühen )?morgen\b|am vormittag|am nachmittag|am abend|in der nacht|nachts\b|kälteste nacht/i,
+    allowed: () => false,
+    why: "die Fakten enthalten keine Uhrzeit für Tiefst- und Höchstwerte",
+  },
 ];
 
 function check(text: string, cities: CityDayFacts[], where: string): string[] {
