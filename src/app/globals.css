@@ -1,26 +1,111 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Eigenes, neutrales Redaktionsdesign: Papierton, Petrol als Akzent, Systemschriften.
+ * Das Theme steht als data-theme auf <html> (gesetzt vom Inline-Skript im Layout,
+ * vor dem ersten Paint). Alle Farben sind Variablen, die je Theme wechseln.
+ * Kontraste geprüft auf WCAG AA (Text ≥ 4,5:1, große Schrift/Grafik ≥ 3:1).
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #eeece6;
+  --ink: #1b1d1f;
+  --muted: #4f5459;
+  --line: #d3d0c7;
+  --line-strong: #8a867c;
+  --accent: #0f5c73;
+  --accent-hover: #0b4a5d;
+  --on-accent: #ffffff;
+  --accent-soft: #e2eef1;
+  --focus: #0f5c73;
+  --warn-bg: #fbefc9;
+  --warn-ink: #4d3800;
+  --warn-line: #d9b44a;
+  --bad: #a3221b;
+  --bad-bg: #fbe4e1;
+  --ok: #1d6436;
+  --ok-bg: #e2f1e7;
+  --land: #e4e1d8;
+  --land-line: #ffffff;
+  --land-edge: #9b968a;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121416;
+  --surface: #1a1d20;
+  --surface-2: #24282c;
+  --ink: #ebe9e4;
+  --muted: #a8adb3;
+  --line: #363b41;
+  --line-strong: #6d737a;
+  --accent: #7fc6da;
+  --accent-hover: #a2d8e6;
+  --on-accent: #08232c;
+  --accent-soft: #15313a;
+  --focus: #7fc6da;
+  --warn-bg: #3a2d08;
+  --warn-ink: #f6e2a3;
+  --warn-line: #7d6420;
+  --bad: #ff9d94;
+  --bad-bg: #3f1714;
+  --ok: #92d8a8;
+  --ok-bg: #132e1d;
+  --land: #363d44;
+  --land-line: #1a1d20;
+  --land-edge: #6f767e;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-focus: var(--focus);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-line: var(--warn-line);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-land: var(--land);
+  --color-land-line: var(--land-line);
+  --color-land-edge: var(--land-edge);
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Sichtbarer Fokus überall, auch ohne eigene Klassen */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

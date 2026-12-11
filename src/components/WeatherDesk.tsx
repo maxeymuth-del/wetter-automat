@@ -16,7 +16,9 @@ import {
 } from "@/lib/text/ruleDraft";
 import { partialLabel, viennaParts, type DayFacts } from "@/lib/weather/aggregate";
 import { allowedNumbers } from "@/lib/weather/facts";
+import { AustriaMap } from "./AustriaMap";
 import { FactsTable } from "./FactsTable";
+import { ThemeToggle } from "./ThemeToggle";
 
 const FORMATS: { id: DraftFormat; label: string; max: number | null }[] = [
   { id: "article", label: "Online-Artikel", max: null },
@@ -78,13 +80,13 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <fieldset>
-      <legend className="mb-1 text-sm font-semibold">{legend}</legend>
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <label
             key={o.value}
-            className="cursor-pointer rounded-md border border-zinc-400 px-3 py-1.5 text-sm has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-blue-600 has-focus-visible:ring-offset-2 dark:border-zinc-600 dark:has-checked:border-zinc-100 dark:has-checked:bg-zinc-100 dark:has-checked:text-zinc-900"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-line-strong bg-surface px-3 text-sm hover:bg-surface-2 has-checked:border-accent has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
           >
             <input
               type="radio"
@@ -95,7 +97,7 @@ function Segmented<T extends string>({
               className="sr-only"
             />
             <span className="font-medium">{o.label}</span>
-            {o.hint && <span className="ml-1 opacity-80">· {o.hint}</span>}
+            {o.hint && <span className="ml-1 opacity-85">· {o.hint}</span>}
           </label>
         ))}
       </div>
@@ -104,7 +106,7 @@ function Segmented<T extends string>({
 }
 
 const btn =
-  "rounded-md px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
 export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: string }) {
   const today = useViennaToday();
@@ -237,22 +239,34 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
 
   return (
     <>
-      <div className="sticky top-0 z-10 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1">
-          <strong>Entwurf – vor Veröffentlichung prüfen</strong>
+      <div className="sticky top-0 z-20 border-b border-warn-line bg-warn-bg text-xs text-warn-ink sm:text-sm">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-0.5 px-4 py-1.5 sm:px-6 sm:py-2">
+          <strong className="inline-flex items-center gap-1.5">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01" />
+            </svg>
+            Entwurf – vor Veröffentlichung prüfen
+          </strong>
           <span>Datenstand: Modelllauf {dataStand} (Wiener Zeit)</span>
           <span>Quelle: GeoSphere Austria</span>
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Wetter-Automat</h1>
-        <p className="mt-1 text-zinc-700 dark:text-zinc-300">
-          Wettermeldung für alle neun Bundesländer aus der Prognose von GeoSphere Austria. Du prüfst,
-          bearbeitest und kopierst – veröffentlicht wird nichts automatisch.
-        </p>
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-7xl items-start justify-between gap-3 px-4 py-4 sm:items-center sm:px-6">
+          <div className="min-w-0">
+            <h1 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">Wetter-Automat</h1>
+            <p className="mt-0.5 max-w-2xl text-sm text-muted">
+              Wettermeldung für alle neun Bundesländer aus der Prognose von GeoSphere Austria. Du prüfst,
+              bearbeitest und kopierst – veröffentlicht wird nichts automatisch.
+            </p>
+          </div>
+          <ThemeToggle />
+        </div>
+      </header>
 
-        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:gap-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-8">
           <Segmented
             legend="Tag"
             name="tag"
@@ -277,46 +291,59 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
           />
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <section aria-labelledby={`${ids}-editor`}>
+        {/* Handy: Entwurf, Zahlen-Check, Karte. Desktop: Karte + Zahlen-Check links, Entwurf rechts. */}
+        <div className="mt-5 grid grid-cols-1 gap-5 [grid-template-areas:'editor'_'check'_'map'] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:[grid-template-areas:'map_editor'_'check_editor']">
+          <section aria-label="Karte" className="[grid-area:map]">
+            <AustriaMap day={day} dayLabel={today && RELATIVE[current.offset] ? `${RELATIVE[current.offset].toLowerCase()}, ${shortDate(day.date)}` : shortDate(day.date)} />
+          </section>
+
+          <section id="entwurf" tabIndex={-1} aria-labelledby={`${ids}-editor`} className="rounded-lg border border-line bg-surface p-4 [grid-area:editor] sm:p-5">
             <h2 id={`${ids}-editor`} className="text-lg font-semibold">Entwurf</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={ruleDraft} disabled={busy} className={`${btn} bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300`}>
-                Regel-Entwurf
-              </button>
+            <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={claudeDraft}
                 disabled={busy}
                 aria-describedby={`${ids}-claude-hint`}
-                className={`${btn} border border-zinc-900 hover:bg-zinc-100 dark:border-zinc-100 dark:hover:bg-zinc-800`}
+                className={`${btn} bg-accent text-on-accent hover:bg-accent-hover`}
               >
-                {busy ? "Claude schreibt …" : "Mit Claude schreiben"}
+                {busy ? (
+                  <>
+                    <span aria-hidden="true" className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    Claude schreibt …
+                  </>
+                ) : (
+                  "Mit Claude schreiben"
+                )}
+              </button>
+              <button type="button" onClick={ruleDraft} disabled={busy} className={`${btn} border border-accent text-accent hover:bg-accent-soft`}>
+                Regel-Entwurf
               </button>
               <button
                 type="button"
                 onClick={copy}
                 disabled={!text || busy}
-                className={`${btn} border border-zinc-400 hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800`}
+                className={`${btn} border border-line-strong hover:bg-surface-2`}
               >
                 Kopieren
               </button>
             </div>
-            <p id={`${ids}-claude-hint`} className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+            <p id={`${ids}-claude-hint`} className="mt-2 text-xs text-muted">
               Beide Knöpfe füllen Artikel, Push und Social für den gewählten Tag. Claude bekommt nur
               die Fakten aus der Tabelle; jede Zahl wird danach geprüft.
             </p>
             {error && (
-              <p role="alert" className="mt-3 rounded-md border border-red-700 bg-red-50 px-3 py-2 text-sm text-red-900 dark:bg-red-950 dark:text-red-100">
+              <p role="alert" className="mt-3 rounded-md border border-bad bg-bad-bg px-3 py-2 text-sm text-ink">
+                <strong className="text-bad">Fehler: </strong>
                 {error}
               </p>
             )}
             {origin && !busy && (
-              <p className="mt-3 rounded-md bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800">
+              <p className="mt-3 rounded-md bg-surface-2 px-3 py-2 text-sm">
                 <span className="font-semibold">
                   {origin.source === "claude" ? `Entwurf von Claude (${origin.model ?? "Modell unbekannt"})` : "Regel-Entwurf (ohne KI)"}
                 </span>
-                {origin.notice && <span className="block text-amber-900 dark:text-amber-200">{origin.notice}</span>}
+                {origin.notice && <span className="mt-1 block rounded bg-warn-bg px-2 py-1 text-warn-ink">{origin.notice}</span>}
               </p>
             )}
 
@@ -326,10 +353,11 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
             {busy && (
               <div
                 aria-busy="true"
-                className="mt-1 max-h-[28rem] min-h-40 overflow-y-auto rounded-md border border-dashed border-zinc-400 bg-zinc-50 p-3 text-sm leading-relaxed whitespace-pre-wrap text-zinc-700 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"
+                aria-label="Claude schreibt – Vorschau"
+                className="mt-1 max-h-[32rem] min-h-40 overflow-y-auto rounded-md border border-dashed border-line-strong bg-surface-2 p-3 text-sm leading-relaxed whitespace-pre-wrap"
               >
                 {live || "Claude denkt nach …"}
-                <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-zinc-500 align-middle" aria-hidden="true" />
+                <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-muted align-middle" aria-hidden="true" />
               </div>
             )}
             <textarea
@@ -338,14 +366,14 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
               ref={textareaRef}
               value={text}
               onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
-              placeholder="Noch kein Entwurf. Klick auf „Regel-Entwurf“."
-              rows={format === "article" ? 18 : 5}
+              placeholder="Noch kein Entwurf. Klick auf „Mit Claude schreiben“ oder „Regel-Entwurf“."
+              rows={format === "article" ? 20 : 5}
               aria-describedby={`${ids}-count`}
-              className="mt-1 w-full rounded-md border border-zinc-400 bg-white p-3 font-mono text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-zinc-600 dark:bg-zinc-900"
+              className="mt-1 w-full rounded-md border border-line-strong bg-bg p-3 font-mono text-sm leading-relaxed placeholder:text-muted"
             />
             <p
               id={`${ids}-count`}
-              className={`mt-1 text-sm tabular-nums ${over ? "font-semibold text-red-700 dark:text-red-400" : "text-zinc-600 dark:text-zinc-400"}`}
+              className={`mt-1 text-sm tabular-nums ${over ? "font-semibold text-bad" : "text-muted"}`}
             >
               {text.length} {max !== null ? `/ ${max}` : ""} Zeichen
               {over && ` – ${text.length - max!} Zeichen zu lang`}
@@ -355,35 +383,37 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
             </p>
           </section>
 
-          <section aria-labelledby={`${ids}-check`}>
+          <section aria-labelledby={`${ids}-check`} className="rounded-lg border border-line bg-surface p-4 [grid-area:check] sm:p-5">
             <h2 id={`${ids}-check`} className="text-lg font-semibold">Zahlen-Check</h2>
-            <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
-              Jede Zahl im Text muss in der Faktentabelle unten stehen. Abweichungen sind rot markiert.
+            <p className="mt-1 text-sm text-muted">
+              Jede Zahl im Text muss in der Faktentabelle stehen. Abweichungen sind rot, unterstrichen
+              und mit ✗ markiert.
             </p>
             {text ? (
               <>
                 <p
-                  className={`mt-3 rounded-md px-3 py-2 text-sm font-semibold ${
-                    check.ok
-                      ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
-                      : "bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100"
-                  }`}
+                  className={`mt-3 rounded-md px-3 py-2 text-sm font-semibold ${check.ok ? "bg-ok-bg text-ok" : "bg-bad-bg text-bad"}`}
                 >
                   {check.ok
                     ? `✓ Alle ${check.tokens.length} Zahlen stehen in der Faktentabelle.`
                     : `✗ ${check.mismatches.length} ${check.mismatches.length === 1 ? "Zahl steht" : "Zahlen stehen"} nicht in der Faktentabelle: ${check.mismatches.map((m) => m.raw).join(", ")}`}
                 </p>
                 {warnings.length > 0 && (
-                  <ul className="mt-2 list-disc rounded-md bg-amber-50 py-2 pr-3 pl-7 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50">
+                  <ul className="mt-2 list-disc rounded-md border border-warn-line bg-warn-bg py-2 pr-3 pl-7 text-sm text-warn-ink">
                     {warnings.map((w) => (
                       <li key={w}>{w}</li>
                     ))}
                   </ul>
                 )}
-                <div className="mt-3 rounded-md border border-zinc-300 p-3 text-sm leading-relaxed whitespace-pre-wrap dark:border-zinc-700">
+                <div className="mt-3 max-h-[28rem] overflow-y-auto rounded-md border border-line p-3 text-sm leading-relaxed whitespace-pre-wrap">
                   {segmentText(text, check.tokens).map((s, i) =>
                     s.kind === "bad" ? (
-                      <mark key={i} className="rounded bg-red-200 px-0.5 font-semibold text-red-900 underline decoration-wavy dark:bg-red-900 dark:text-red-50">
+                      <mark
+                        key={i}
+                        title="Nicht in der Faktentabelle"
+                        className="rounded bg-bad-bg px-0.5 font-semibold text-bad underline decoration-wavy decoration-2 underline-offset-2"
+                      >
+                        <span aria-hidden="true">✗&#8239;</span>
                         {s.text}
                         <span className="sr-only"> (nicht in der Faktentabelle)</span>
                       </mark>
@@ -394,12 +424,12 @@ export function WeatherDesk({ days, dataStand }: { days: DayFacts[]; dataStand: 
                 </div>
               </>
             ) : (
-              <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">Noch kein Text zum Prüfen.</p>
+              <p className="mt-3 text-sm text-muted">Noch kein Text zum Prüfen.</p>
             )}
           </section>
         </div>
 
-        <section className="mt-8" aria-label="Faktentabelle">
+        <section className="mt-6" aria-label="Faktentabelle">
           <FactsTable day={day} />
         </section>
       </main>

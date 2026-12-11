@@ -85,6 +85,13 @@ Rundungsregeln (`src/lib/weather/rounding.ts`):
 - Immer sichtbar: „Entwurf – vor Veröffentlichung prüfen“, Datenstand (Modelllauf in Wiener Zeit), Quelle.
 - **Kein** Logo, keine Schrift, keine Farben der Zeitung nachbauen. Eigenes, neutrales Design.
 - Mobil gut, barrierefrei (Kontrast, Tastatur, Alt-Texte), Hell- und Dunkelmodus.
+- **Umsetzung (Phase 4):**
+  - Farben nur über CSS-Variablen in `src/app/globals.css` (Papierton, Petrol-Akzent `#0f5c73`, kein Rot als Markenfarbe; Rot nur für Fehler). Tailwind-Klassen wie `bg-surface`, `text-muted`, `border-line`. Alle Text-Paare ≥ 4,5:1 (geprüft).
+  - Theme als `data-theme` auf `<html>`, gesetzt vom Inline-Skript `THEME_SCRIPT` (`src/lib/ui/theme.ts`) vor dem ersten Paint; Wahl in `localStorage` (`wetter-automat-theme`), sonst Systemeinstellung. Umschalter: `src/components/ThemeToggle.tsx`.
+  - Schriften: Systemschriften (keine Webfonts), Überschrift in System-Serif.
+  - Karte: `src/components/AustriaMap.tsx`, Grenzen aus `src/lib/map/austria.ts` (erzeugt mit `node scripts/build-map.mjs <ne_10m_admin_1_states_provinces.geojson>`). Quelle Natural Earth, Public Domain, Hinweis „Made with Natural Earth“ im Footer. Wien zuletzt zeichnen (liegt als Loch in Niederösterreich). Symbole nur, wo die Wortregeln das Wort erlauben (Sturm, Schnee ab 1 mm, Niederschlag ab 1 mm, trocken mit ≥ 5 h Sonne). Screenreader bekommen alle Werte als Beschreibung.
+  - Layout: Desktop Karte + Zahlen-Check links, Entwurf rechts, Faktentabelle darunter; Handy: Entwurf, Zahlen-Check, Karte, Faktentabelle als Karten. Bedienelemente ≥ 44 px. Skip-Link „Zum Entwurf springen“.
+  - Screenshots in `docs/`.
 
 ## Qualität
 
