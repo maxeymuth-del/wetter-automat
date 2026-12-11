@@ -34,7 +34,9 @@ export async function POST(request: Request) {
     return jsonError(404, "no_day", "Für diesen Tag liegen keine Prognosedaten vor. Bitte die Seite neu laden.");
   }
 
-  const hasKey = Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+  // Nur das erste Wort: schützt vor mitkopierten Leerzeichen oder Folgezeilen im Vercel-Feld
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim().split(/\s+/)[0] ?? "";
+  const hasKey = Boolean(apiKey);
   if (hasKey) {
     const limit = claudeRateLimit(clientIp(request.headers));
     if (!limit.ok) {
@@ -47,7 +49,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const client = hasKey ? new Anthropic({ maxRetries: 1, timeout: 90_000 }) : null;
+  const client = hasKey ? new Anthropic({ apiKey, maxRetries: 1, timeout: 90_000 }) : null;
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
